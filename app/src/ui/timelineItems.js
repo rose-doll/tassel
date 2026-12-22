@@ -55,6 +55,7 @@ function songBeats(item, details, zoom) {
 }
 
 const partsOf = new WeakMap();
+const placed = new WeakMap();
 
 function buildParts(node) {
   const content = el('div', { className: 'bar-content' });
@@ -63,9 +64,9 @@ function buildParts(node) {
   return { content, grips, marks: [] };
 }
 
-function paintMarks(node, parts, item, zoom, shown) {
-  const width = item.duration * zoom;
-  const inset = Math.min(STAR_INSET, width / 2);
+const starPlace = (share) => `clamp(min(${STAR_INSET}px, 50%), ${(share * 100).toFixed(4)}%, max(100% - ${STAR_INSET}px, 50%))`;
+
+function paintMarks(node, parts, item, shown) {
   const times = !shown || !item.keys ? []
     : [...new Set(PROPERTIES.flatMap((prop) => visibleKeys(item, prop).map((k) => Math.round(k.t * 1000) / 1000)))].sort((a, b) => a - b);
   while (parts.marks.length > times.length) parts.marks.pop().remove();
@@ -76,9 +77,14 @@ function paintMarks(node, parts, item, zoom, shown) {
   }
   times.forEach((t, i) => {
     const mark = parts.marks[i];
-    mark.dataset.keyTime = t;
-    mark.setAttribute('aria-label', `Keyframe at ${t.toFixed(1)} seconds`);
-    mark.style.left = `${Math.min(Math.max(t * zoom, inset), width - inset)}px`;
+    const place = starPlace(t / item.duration);
+    if (mark.dataset.keyTime !== String(t)) {
+      mark.dataset.keyTime = t;
+      mark.setAttribute('aria-label', `Keyframe at ${t.toFixed(1)} seconds`);
+    }
+    if (placed.get(mark) === place) return;
+    placed.set(mark, place);
+    mark.style.left = place;
   });
 }
 
@@ -117,7 +123,7 @@ export function paintBar(node, { item, lane, details, stillOf, zoom, selected, n
     parts.selected = selected;
     if (selected) node.append(...parts.grips); else parts.grips.forEach((grip) => grip.remove());
   }
-  paintMarks(node, parts, item, zoom, selected);
+  paintMarks(node, parts, item, selected);
   const { duration, trimStart, speed, ramp, text, pages, card, mediaId } = item;
   const stamp = near ? JSON.stringify([zoom, duration, trimStart, speed, ramp, text, pages, card, mediaId, item.effects?.map(({ span }) => span), Boolean(stillOf(0)), details?.name]) : 'far';
   if (parts.stamp === stamp && parts.beats === details?.beats) return;

@@ -1,12 +1,13 @@
 import { searchOptions } from '../core/optionSearch.js';
 import { chips, iconButton } from './controls.js';
+import { showDialog } from './dialogStack.js';
 import { el } from './elementBuilder.js';
 import { icon } from './icons.js';
 import { closeSoftly } from './motion.js';
 
 const ALL = 'all';
 const LOVED = 'loved';
-const LATELY = 'lately';
+const RECENT = 'recent';
 
 export function openOptionBrowser({ title, placeholder, list, groups, favourites, isOn, choose, draw, extra, remove, pictures = false, surprise = false, skipSurprise = null, footer = null, remember = true }) {
   return new Promise((resolve) => {
@@ -22,7 +23,7 @@ export function openOptionBrowser({ title, placeholder, list, groups, favourites
       if (search.value.trim()) return searchOptions(options.map((option) => ({ ...option, group: names[option.group] })), search.value);
       const pick = (ids) => ids.map((id) => options.find((option) => option.id === id)).filter(Boolean);
       if (group === LOVED) return pick(favourites.favourites);
-      if (group === LATELY) return pick(favourites.recents);
+      if (group === RECENT) return pick(favourites.recents);
       return group === ALL ? options : options.filter((option) => option.group === group);
     }
 
@@ -56,12 +57,12 @@ export function openOptionBrowser({ title, placeholder, list, groups, favourites
       grid.replaceChildren(...tiles.map((each) => each.node));
       flashNote.hidden = !options.some(({ flashing }) => flashing);
       empty.hidden = options.length > 0;
-      empty.textContent = search.value.trim() ? 'Nothing by that name. Try another word, such as a mood.'
-        : group === LOVED ? 'Tap a heart to keep your favourites here.' : group === LATELY ? 'Ones you use will wait here.' : groups.find(({ id }) => id === group)?.empty ?? 'Nothing here yet.';
+      empty.textContent = search.value.trim() ? 'No results. Try another word.'
+        : group === LOVED ? 'Tap a heart to add it to your favourites.' : group === RECENT ? 'The ones you use will show here.' : groups.find(({ id }) => id === group)?.empty ?? 'Nothing here yet.';
     }
 
     const tabs = chips({
-      className: 'scrolling', options: [{ id: ALL, label: 'All' }, { id: LOVED, label: 'Favourites' }, { id: LATELY, label: 'Lately used' }, ...groups],
+      className: 'scrolling', options: [{ id: ALL, label: 'All' }, { id: LOVED, label: 'Favourites' }, { id: RECENT, label: 'Recent' }, ...groups],
       read: () => (search.value.trim() ? null : group), choose(id) { group = id; search.value = ''; refresh(); body.scrollTop = 0; },
     });
     search.addEventListener('input', () => { refresh(); body.scrollTop = 0; });
@@ -84,8 +85,7 @@ export function openOptionBrowser({ title, placeholder, list, groups, favourites
     dialog.addEventListener('cancel', (event) => { event.preventDefault(); closeSoftly(dialog); });
     dialog.addEventListener('close', () => { dialog.remove(); resolve(); });
     refresh();
-    document.body.append(dialog);
-    dialog.showModal();
+    showDialog(dialog);
     document.activeElement?.blur();
   });
 }

@@ -1,5 +1,5 @@
 import { FLIPBOOK } from '../../config/flipbookSettings.js';
-import { holdPage, inDrawingOrder, movePage, orderPages, pageIndexAt, removePage, setPagePlay, setPageRate, showsAllPages, withPages } from '../../core/flipbook.js';
+import { holdPage, inDrawingOrder, isPlayingOn, movePage, orderPages, pageIndexAt, removePage, setPagePlay, setPageRate, showsAllPages, withPages } from '../../core/flipbook.js';
 import { changeFlipbook } from '../../core/flipbookEdits.js';
 import { addMedia } from '../../core/projectEdits.js';
 import { chips, iconButton, panelFrame, slider } from '../controls.js';
@@ -8,6 +8,8 @@ import { createFileBringer } from '../fileBringer.js';
 import { ACCEPT, pickFiles } from '../filePicker.js';
 import { itemContext } from './panelContext.js';
 
+const LONGER = 'Drag the ends of its bar to play it for longer.';
+const PLAYS_ON = 'It lasts until the layers on top of it finish. Drag the ends of its bar to change that.';
 const TABS = [{ id: 'play', label: 'Play' }, { id: 'order', label: 'Order' }];
 
 export function createFlipbookPanel(app) {
@@ -49,7 +51,7 @@ export function createFlipbookPanel(app) {
   const earlier = iconButton('previous', 'Move this drawing earlier', act((it, n) => movePage(it, n, -1), () => chosen - 1));
   const later = iconButton('next', 'Move this drawing later', act((it, n) => movePage(it, n, 1), () => chosen + 1));
   const hold = el('button', { type: 'button', className: 'soft-button', onClick: act(holdPage) }, 'Hold longer');
-  const remove = iconButton('trash', 'Take this drawing out', act(removePage));
+  const remove = iconButton('trash', 'Remove this drawing', act(removePage));
   const add = el('button', { type: 'button', className: 'soft-button', async onClick() {
     const added = [];
     await bringIn(inDrawingOrder(await pickFiles(ACCEPT.pictures)), (details) => added.push(details), { asPage: true });
@@ -60,7 +62,8 @@ export function createFlipbookPanel(app) {
   } }, 'Add drawings');
   const sort = (label, order) => el('button', { type: 'button', className: 'soft-button', onClick: () => change((it) => orderPages(it, store.project.media, order)) }, label);
 
-  const playTab = el('div', { className: 'stack' }, rate.node, plays.node, el('p', { className: 'hint' }, 'Drag the ends of its bar to play it for longer.'));
+  const hint = el('p', { className: 'hint' }, LONGER);
+  const playTab = el('div', { className: 'stack' }, rate.node, plays.node, hint);
   const orderTab = el('div', { className: 'stack' }, strip, el('div', { className: 'page-tools' }, earlier, hold, later, remove), add,
     el('div', { className: 'button-pair' }, sort('Sort by name', 'name'), sort('Sort by date', 'date')));
   const tabs = chips({ options: TABS, className: 'tabs', read: () => tab, choose(next) { tab = next; refresh(); } });
@@ -84,6 +87,7 @@ export function createFlipbookPanel(app) {
     orderTab.hidden = tab !== 'order';
     rate.refresh();
     plays.refresh();
+    hint.textContent = isPlayingOn(item()) ? PLAYS_ON : LONGER;
     chosen = Math.min(chosen, pages().ids.length - 1);
     earlier.disabled = chosen === 0;
     later.disabled = chosen === pages().ids.length - 1;

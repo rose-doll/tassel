@@ -1,10 +1,13 @@
 # Tassel
 
-A video editor and keyframe animation app for iPhone and iPad.
+A video editor and keyframe animation app for iPhone, iPad and Android.
 
 https://rose-doll.github.io/tassel/
 
-To install: open the link in Safari, tap Share, then Add to Home Screen. Requires iOS or iPadOS 16.4 or later.
+## Install
+
+- iPhone and iPad: open the link in Safari, tap Share, then Add to Home Screen. Requires iOS or iPadOS 16.4 or later.
+- Android: open the link in Chrome, tap the menu, then Add to Home screen.
 
 ## Licences
 

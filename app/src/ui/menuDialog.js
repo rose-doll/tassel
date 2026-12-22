@@ -1,4 +1,5 @@
 import { iconButton } from './controls.js';
+import { showDialog } from './dialogStack.js';
 import { el } from './elementBuilder.js';
 import { icon } from './icons.js';
 import { closeSoftly } from './motion.js';
@@ -14,8 +15,7 @@ export function openMenu({ label, heading, actions, className = '' }) {
     dialog.addEventListener('cancel', (event) => { event.preventDefault(); choose(null); });
     dialog.addEventListener('close', () => { resolve(choice); dialog.remove(); });
     dialog.addEventListener('keydown', (event) => { if (event.key === 'Enter' && event.target.matches('input')) { event.preventDefault(); choose(null); } });
-    document.body.append(dialog);
-    dialog.showModal();
+    showDialog(dialog);
     document.activeElement?.blur();
   });
 }

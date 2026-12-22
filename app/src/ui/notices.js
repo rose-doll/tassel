@@ -31,6 +31,7 @@ export function createNotices(host, sounds) {
   document.addEventListener('cancel', onCancel, true);
 
   return {
+    get isBusy() { return !busy.hidden; },
     problem(message) {
       sounds.play('problem');
       this.say(message);

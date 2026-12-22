@@ -1,4 +1,4 @@
-const PREFIX = 'look-';
+import { nextLookNumber, numberedLook } from '../core/choiceMerging.js';
 
 export function createSavedLooks(preferences) {
   const list = () => preferences.values.looks ?? [];
@@ -6,8 +6,7 @@ export function createSavedLooks(preferences) {
     list,
     find: (id) => list().find((look) => look.id === id),
     add(effects) {
-      const number = 1 + Math.max(0, ...list().map((look) => look.number));
-      const look = { id: `${PREFIX}${number}`, number, label: `My look ${number}`, effects: effects.map(({ type, amount, onBeat, colour }) => ({ type, amount, onBeat, ...(colour ? { colour } : {}) })) };
+      const look = numberedLook(nextLookNumber(list()), effects.map(({ type, amount, onBeat, colour }) => ({ type, amount, onBeat, ...(colour ? { colour } : {}) })));
       preferences.set('looks', [look, ...list()]);
       return look;
     },

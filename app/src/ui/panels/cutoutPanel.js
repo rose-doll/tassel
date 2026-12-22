@@ -49,7 +49,7 @@ export function createCutoutPanel(app) {
     strength.node.hidden = asking || !cut();
     byHand.hidden = asking || item().kind !== 'image';
     again.hidden = asking || cut()?.type !== 'cutColour';
-    hint.textContent = asking ? 'Now tap the colour you want gone, on the picture.'
+    hint.textContent = asking ? 'Now tap the colour to remove, on the picture.'
       : cut() ? 'Slide until only the part you want is left.'
         : item().kind === 'video' ? 'Works best when the background is one plain colour. To cut one moment out by hand, tap Freeze first.'
           : 'For one plain colour, pick it above. For anything else, cut it out by hand.';

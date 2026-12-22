@@ -23,7 +23,7 @@ export function createBeatPanel(app) {
     const next = snapCutsToBeats(store.project);
     if (next === store.project) { notices.say('Every cut near a beat is already on it.'); return; }
     store.apply(() => next);
-    notices.say('Cuts near a beat now land on it. Undo puts them back.');
+    notices.say('Cuts near a beat are now on it. Undo puts them back.');
   }, 'main-button');
 
   function begin() {
@@ -57,7 +57,7 @@ export function createBeatPanel(app) {
     try {
       const found = await app.media.findBeats(mediaId);
       if (item()) edit((project, song) => setBeats(project, song, found));
-      notices.say(found.length ? 'These are the beats Tassel hears.' : 'No clear beat found. Tap along to make your own.');
+      notices.say(found.length ? 'These are the beats Tassel found.' : 'No clear beat found. Tap along to make your own.');
     } catch (error) {
       console.error(error);
       notices.problem('This song could not be read again. Your beats are unchanged.');

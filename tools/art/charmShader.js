@@ -33,7 +33,7 @@ vec2 scene(vec3 p){
   float ring=length(vec2(length(p.xz-vec2(120,0))-46.,p.y-331.))-1.;
   float beadA=a*13./PI;vec2 c=vec2((fract(beadA)-.5)*PI/13.*47.,p.y-329.);
   float grains=length(vec3(c,length(p.xz-vec2(120,0))-48.5))-4.3;
-  float pin=max(length(p.xz-vec2(120,0))-4.2,abs(p.y-206.)-60.);
+  float pin=max(length(p.xz-vec2(120,0))-4.2,abs(p.y-211.5)-54.5);
   return pickNear(d,vec2(min(pin,min(ring,grains)*.7),1.));
 #endif
 }

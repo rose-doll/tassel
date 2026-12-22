@@ -27,8 +27,11 @@ export async function unpackBackup(file) {
   } catch {
     throw new BackupProblem('This backup is damaged and could not be opened.');
   }
+  const { files = [] } = list ?? {};
+  const listed = Array.isArray(files) && files.every((entry) => Number.isInteger(entry?.size) && entry.size >= 0);
+  if (!list || !listed) throw new BackupProblem('This backup is damaged and could not be opened.');
   let at = START + length;
-  const blobs = Object.fromEntries((list.files ?? []).map(({ name, type, size }) => {
+  const blobs = Object.fromEntries(files.map(({ name, type, size }) => {
     const blob = file.slice(at, at + size, type);
     at += size;
     return [name, blob];

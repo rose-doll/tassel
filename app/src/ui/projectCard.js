@@ -11,7 +11,7 @@ import { leaveSoftly } from './motion.js';
 import { eyepatch } from './ornaments.js';
 import { openProjectMenu } from './projectMenu.js';
 
-export function createProjectCard(project, { onReopen, onChange, takenNames, notices }) {
+export function createProjectCard(project, { onReopen, onChange, onBackedUp, takenNames, notices }) {
   async function whileHeld(change) {
     const release = await holdEdit(project.id);
     if (!release) { notices.problem('This edit is open in another window. Close it there first.'); return; }
@@ -46,7 +46,7 @@ export function createProjectCard(project, { onReopen, onChange, takenNames, not
   async function remove(name) {
     const sure = await askBeforeLosing({
       title: `Delete "${name}"?`, keep: 'Keep it', lose: 'Delete edit',
-      detail: 'The edit is removed from this device for good. Videos in Photos are not touched.',
+      detail: 'The edit is permanently deleted from this device. Videos you saved are not deleted.',
     });
     if (!sure) return false;
     await whileHeld(async () => {
@@ -63,7 +63,7 @@ export function createProjectCard(project, { onReopen, onChange, takenNames, not
     const renamed = name !== project.name;
     if (renamed) await rename(name);
     if (choice === 'duplicate') await duplicate();
-    if (choice === 'backup') await openBackup({ ids: [project.id], name, notices });
+    if (choice === 'backup') await openBackup({ ids: [project.id], name, notices, onBackedUp });
     const removed = choice === 'delete' && await remove(name);
     if (renamed || removed || choice === 'duplicate') await onChange();
   }

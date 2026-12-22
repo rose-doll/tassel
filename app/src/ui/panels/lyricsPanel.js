@@ -47,7 +47,7 @@ export function createLyricsPanel({ store, session, player, notices }) {
     }
     const left = lines.slice(timed.length);
     store.apply((project) => addTimedLines(project, timed, left.join('\n')));
-    notices.say(left.length ? `${timed.length} ${timed.length === 1 ? 'line' : 'lines'} added. ${left.length} still to time.` : 'All your lines are in. Tap one to change its look.');
+    notices.say(left.length ? `${timed.length} ${timed.length === 1 ? 'line' : 'lines'} added. ${left.length} still to time.` : 'All your lines are added. Tap one to change its style.');
     if (left.length) refresh(); else if (!gone) session.closePanel();
   }
 

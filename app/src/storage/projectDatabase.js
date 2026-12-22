@@ -1,5 +1,5 @@
 import { isOwnFont } from '../core/projectMedia.js';
-import { PROJECT_VERSION } from '../core/projectUpgrade.js';
+import { canTidyFiles } from '../core/projectCheck.js';
 
 const NEARLY_FULL = 0.85;
 const DB = { name: 'tassel', version: 1 };
@@ -62,7 +62,7 @@ const write = (names, run, more = false) => sturdily(() => (connection ? writeTh
 
 function deleteUnlisted(projects, media, ids) {
   projects.getAll().onsuccess = ({ target: { result: saved } }) => {
-    if (saved.some(({ version = 1 }) => version > PROJECT_VERSION)) return;
+    if (!canTidyFiles(saved)) return;
     const listed = new Set(saved.flatMap((project) => Object.keys(project.media)));
     const clear = (found) => found.filter((id) => !listed.has(id) && !isOwnFont(id)).forEach((id) => media.delete(id));
     if (ids) clear(ids); else media.getAllKeys().onsuccess = ({ target }) => clear(target.result);
@@ -78,7 +78,7 @@ export const projectDatabase = {
   loadProject: (id) => read('projects', (source) => source.get(id)),
   deleteProject: (project) => write(['projects', 'media'], (projects, media) => {
     projects.delete(project.id);
-    deleteUnlisted(projects, media, Object.keys(project.media));
+    deleteUnlisted(projects, media, Object.keys(project.media ?? {}));
   }, true),
   deleteUnlistedMedia: (ids = null) => write(['projects', 'media'], (projects, media) => deleteUnlisted(projects, media, ids), true),
   saveMedia: (record) => write(['media'], (target) => target.put(record)),

@@ -8,7 +8,7 @@ const EDGE = 0.01;
 const WORDS = {
   ready: ['Touch the picture and move it', 'It plays from the red line when you touch. Use two fingers to size and turn it too. Lift your finger to stop.'],
   going: ['Recording', 'Lift your finger to stop.'],
-  done: ['Here is your move', 'It is made of keyframes now, so you can slide, copy or reshape them.'],
+  done: ['Move recorded', 'It was saved as keyframes, so you can move, copy or edit them.'],
 };
 
 export function createRecordPanel(app) {
@@ -37,7 +37,7 @@ export function createRecordPanel(app) {
     recorded = store.project;
     replay();
   }
-  const recorder = createMoveRecorder(app, id, { onChange: show, onProblem: () => notices.say('That was very short. Keep your finger down while you move it.') });
+  const recorder = createMoveRecorder(app, id, { onChange: show, onProblem: () => notices.say('That was too short. Keep your finger down while you move it.') });
   recorder.ready();
   return {
     node: panelFrame({ title: 'Record a move', onClose: session.closePanel, body: [el('div', { className: 'record-line' }, light, title), detail, choices] }),
