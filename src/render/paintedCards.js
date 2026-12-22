@@ -1,6 +1,5 @@
 const LONG_SIDE = 1920;
-const KEPT = 12;
-const painted = new Map();
+let sheet = null;
 
 const PAINTERS = {
   plain() {},
@@ -75,18 +74,27 @@ const PAINTERS = {
 
 export const cardStamp = (card, ratio) => JSON.stringify([card.style, card.colour, card.second, ratio.toFixed(3)]);
 
-export function paintedCard(card, ratio) {
+export function paintCard(canvas, card) {
+  const { width, height } = canvas;
+  const context = canvas.getContext('2d');
+  context.fillStyle = card.colour;
+  context.fillRect(0, 0, width, height);
+  (PAINTERS[card.style] ?? PAINTERS.plain)(context, { width, height, second: card.second });
+  return canvas;
+}
+
+function paintedSheet(card, stamp, size) {
+  if (sheet?.stamp === stamp) return sheet.canvas;
+  const canvas = sheet?.canvas ?? document.createElement('canvas');
+  sheet = { canvas, stamp: null };
+  if (canvas.width !== size.width || canvas.height !== size.height) Object.assign(canvas, size);
+  paintCard(canvas, card);
+  sheet.stamp = stamp;
+  return canvas;
+}
+
+export function cardPicture(card, ratio) {
   const stamp = cardStamp(card, ratio);
-  if (!painted.has(stamp)) {
-    const canvas = document.createElement('canvas');
-    canvas.width = Math.round(ratio >= 1 ? LONG_SIDE : LONG_SIDE * ratio);
-    canvas.height = Math.round(ratio >= 1 ? LONG_SIDE / ratio : LONG_SIDE);
-    const context = canvas.getContext('2d');
-    context.fillStyle = card.colour;
-    context.fillRect(0, 0, canvas.width, canvas.height);
-    (PAINTERS[card.style] ?? PAINTERS.plain)(context, { width: canvas.width, height: canvas.height, second: card.second });
-    painted.set(stamp, canvas);
-    if (painted.size > KEPT) painted.delete(painted.keys().next().value);
-  }
-  return { canvas: painted.get(stamp), stamp };
+  const size = { width: Math.round(ratio >= 1 ? LONG_SIDE : LONG_SIDE * ratio), height: Math.round(ratio >= 1 ? LONG_SIDE / ratio : LONG_SIDE) };
+  return { ...size, stamp, get source() { return paintedSheet(card, stamp, size); } };
 }

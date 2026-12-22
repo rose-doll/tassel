@@ -1,4 +1,5 @@
 import { eraseArea, solidShare } from '../core/pictureMask.js';
+import { pictureFile } from '../media/pictureFile.js';
 
 const WORK_SIDE = 1400;
 const MOST_STEPS = 14;
@@ -102,14 +103,14 @@ export function createCutoutCanvas(whole, cut) {
     show,
     startAgain() { remember(); ink.globalCompositeOperation = 'copy'; ink.fillRect(0, 0, width, height); ink.globalCompositeOperation = 'source-over'; show(); },
     get empty() { return solidShare(readMask()) < 0.001; },
-    async finished() {
+    async finished(name) {
       const full = Object.assign(document.createElement('canvas'), { width: whole.naturalWidth, height: whole.naturalHeight });
       const context = full.getContext('2d');
       context.drawImage(whole, 0, 0);
       context.globalCompositeOperation = 'destination-in';
       context.imageSmoothingQuality = 'high';
       context.drawImage(left, 0, 0, full.width, full.height);
-      return new Promise((resolve) => { full.toBlob(resolve, 'image/png'); });
+      return pictureFile(full, name, 'image/png');
     },
   };
 }

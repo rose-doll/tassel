@@ -12,7 +12,7 @@ export const fontShelf = {
     return record;
   },
   async remove(id) {
-    const using = (await projectDatabase.listProjects()).filter((project) => project.media[id]).map(({ name }) => name);
+    const using = (await projectDatabase.listProjects()).filter((project) => project.media?.[id]).map(({ name }) => name);
     if (!using.length) await projectDatabase.deleteMedia(id);
     return using;
   },

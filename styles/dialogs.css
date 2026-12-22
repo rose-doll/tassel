@@ -13,10 +13,10 @@
 .save-body > .eyepatch { width: 220px; margin: -6px auto; }
 
 .save-figure { font: 700 34px/1 var(--serif); }
-.thread { position: relative; height: 158px; margin: 6px 12px 0; }
+.thread { position: relative; height: 176px; margin: 6px 12px 0; }
 .thread::before { content: ""; position: absolute; left: 0; right: 0; top: 10px; height: 1px; background: var(--edge); }
 .thread-fill { position: absolute; left: 0; top: 9px; width: 100%; height: 3px; background: var(--thread); transform: scaleX(var(--done, 0)); transform-origin: 0 50%; transition: transform 0.3s linear; }
-.thread-tassel { position: absolute; left: calc(var(--done, 0) * 100%); top: 0; width: 38px; margin-left: -19px; transition: left 0.3s linear; animation-duration: 2.4s; }
+.thread-tassel { position: absolute; left: calc(var(--done, 0) * 100%); top: 0; width: 32px; margin-left: -16px; transition: left 0.3s linear; animation-duration: 2.4s; }
 .thread-tassel .silk { animation-duration: 2.4s; animation-delay: -1.9s; }
 
 .result { display: grid; gap: 4px; }

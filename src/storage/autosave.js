@@ -48,6 +48,13 @@ export function createAutosave(store, takeCover) {
     return latest;
   }
 
+  async function saveFully() {
+    while (await save()) if (status === 'saved') return true;
+    return false;
+  }
+
+  const saveInHaste = () => { projectDatabase.saveProject({ ...store.project, cover }).catch((error) => console.error('The last change was not saved', error)); };
+
   const off = store.subscribe(() => {
     clearTimeout(timer);
     waitingSince ||= performance.now();
@@ -56,17 +63,17 @@ export function createAutosave(store, takeCover) {
     if (status !== 'unsaved') become('saving');
   });
   const onHide = () => { if (document.hidden && status !== 'saved') save(); };
-  const onLeavePage = () => {
-    if (status !== 'saved') projectDatabase.saveProject({ ...store.project, cover }).catch(() => {});
-  };
+  const onLeavePage = () => { if (status !== 'saved') saveInHaste(); };
   document.addEventListener('visibilitychange', onHide);
   window.addEventListener('pagehide', onLeavePage);
 
   return {
     save,
+    saveFully,
     get status() { return status; },
     subscribe: signal.subscribe,
     stop() {
+      if (!stopped && status === 'saving') saveInHaste();
       stopped = true;
       clearTimeout(timer);
       off();

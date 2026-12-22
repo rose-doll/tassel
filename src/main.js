@@ -4,12 +4,15 @@ import { createNotices } from './ui/notices.js';
 import { createUiSoundPlayer } from './playback/uiSoundPlayer.js';
 import { withoutUnusedMedia } from './core/projectMedia.js';
 import { upgradeProject } from './core/projectUpgrade.js';
+import { createAppVersion } from './storage/appVersion.js';
 import { holdEdit } from './storage/editLock.js';
 import { sweepMedia } from './storage/mediaSweep.js';
 import { projectDatabase } from './storage/projectDatabase.js';
+import { createAppUpdate } from './ui/appUpdate.js';
 import { attachBackButton } from './ui/backButton.js';
-import { isApple } from './ui/deviceKind.js';
+import { isApple, isInstalled } from './ui/deviceKind.js';
 import { attachEscapeKey, hasDialog, onDialogChange, stepBackFromDialog } from './ui/dialogStack.js';
+import { createInstallOffer } from './ui/installOffer.js';
 import { attachKeyboardRoom } from './ui/keyboardRoom.js';
 import { createPreferences } from './state/preferences.js';
 import { attachScreenAwake } from './ui/screenAwake.js';
@@ -20,6 +23,7 @@ const root = document.getElementById('app');
 const preferences = createPreferences();
 const sounds = createUiSoundPlayer(preferences);
 const notices = createNotices(document.body, sounds);
+const install = createInstallOffer({ notices });
 attachTapGuard(document.body);
 attachTapFeedback(document.body, sounds);
 attachKeyboardRoom(document.documentElement);
@@ -28,11 +32,21 @@ let screen = null;
 let letGo = () => {};
 let opening = false;
 
+const update = createAppUpdate({
+  version: createAppVersion({ workers: location.hostname === 'localhost' ? undefined : navigator.serviceWorker }),
+  notices,
+  isFree: () => !opening && !notices.isBusy && !hasDialog() && !screen?.goBack,
+  reopen() {
+    backButton?.destroy();
+    location.reload();
+  },
+});
+
 function goBack() {
   if (!opening && !notices.isBusy && !stepBackFromDialog()) screen?.goBack?.();
 }
 attachEscapeKey();
-const backButton = isApple() ? null : attachBackButton({ canGoBack: () => opening || hasDialog() || Boolean(screen?.goBack), goBack });
+const backButton = isApple() && isInstalled() ? null : attachBackButton({ canGoBack: () => opening || hasDialog() || Boolean(screen?.goBack), goBack });
 if (backButton) onDialogChange(backButton.settle);
 
 async function show(create) {
@@ -51,7 +65,8 @@ async function show(create) {
 }
 
 async function goHome() {
-  await show(() => createHomeScreen({ notices, preferences, onOpen: openProject, onReopen: reopen }));
+  const opened = await show(() => createHomeScreen({ notices, preferences, update, install, onOpen: openProject, onReopen: reopen }));
+  if (!opened) return;
   const freed = letGo();
   letGo = () => {};
   await freed;
@@ -85,7 +100,7 @@ async function freshCopy(id) {
   const saved = await projectDatabase.loadProject(id);
   if (!saved) { notices.problem('That edit was deleted in another window.'); goHome(); return null; }
   const { project: upgraded, tooNew } = upgradeProject(saved);
-  if (tooNew) { notices.problem('This edit was made with a newer Tassel. Go online, then close and reopen the app.'); return null; }
+  if (tooNew) { notices.problem('This edit was made with a newer Tassel. Go online, then tap Update on the main menu when it appears.'); return null; }
   const { project, unusedIds } = withoutUnusedMedia(upgraded);
   if (!unusedIds.length) return upgraded;
   try {
@@ -100,7 +115,9 @@ async function freshCopy(id) {
 const openProject = (project) => openHeld(project.id, async () => project);
 const reopen = ({ id }) => openHeld(id, () => freshCopy(id));
 
-goHome();
-if ('serviceWorker' in navigator && location.hostname !== 'localhost') {
-  navigator.serviceWorker.register('./serviceWorker.js').catch((error) => console.warn('Offline use is not available', error));
+async function start() {
+  if (await update.switchAtStart()) return;
+  goHome();
+  update.keepLooking();
 }
+start();

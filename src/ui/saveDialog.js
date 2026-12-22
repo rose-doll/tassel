@@ -1,4 +1,5 @@
 import { projectDuration } from '../core/timelineMath.js';
+import { ExportInterrupted } from '../export/exportInterrupted.js';
 import { canMakeVideo, exportVideo } from '../export/videoExporter.js';
 import { askBeforeLosing } from './choiceDialog.js';
 import { createExportChoices } from './exportChoices.js';
@@ -78,14 +79,19 @@ export function openSaveDialog({ store, player, media, notices, sounds, preferen
 
   async function agreeToGaps() {
     const missing = media.missingFrom(project);
-    return !missing.length || askBeforeLosing({
-      title: 'Some files are missing', keep: 'Go back', lose: 'Export anyway',
-      detail: `These would be black or silent in your video: ${missing.join(', ')}. Add them again to fix it.`,
+    const silent = await media.unreadableSoundsIn(project);
+    if (stopper.signal.aborted) return false;
+    return (!missing.length && !silent.length) || askBeforeLosing({
+      title: missing.length ? 'Some files are missing' : 'Some sounds cannot be read', keep: 'Go back', lose: 'Export anyway',
+      detail: [
+        missing.length && `These would be black or silent in your video: ${missing.join(', ')}.`,
+        silent.length && `Some or all of the sound in these cannot be read, so that part would be silent in your video: ${silent.join(', ')}.`,
+        'Add them again to fix it.',
+      ].filter(Boolean).join(' '),
     });
   }
 
   async function start(settings) {
-    if (!(await agreeToGaps())) return;
     const figure = el('p', { className: 'save-figure' }, '0%');
     const thread = el('div', { className: 'thread', role: 'progressbar', 'aria-label': 'Making your video', 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': 0 },
       el('div', { className: 'thread-fill' }), tassel('thread-tassel'));
@@ -95,8 +101,10 @@ export function openSaveDialog({ store, player, media, notices, sounds, preferen
     player.rest(true);
     const attempt = new AbortController();
     stopper.signal.addEventListener('abort', () => attempt.abort(), { once: true });
-    const watch = createExportWatch();
+    let watch = null;
     try {
+      if (!(await agreeToGaps())) { showChoices(); return; }
+      watch = createExportWatch();
       const blob = await Promise.race([watch.interrupted, exportVideo({
         project, media, settings, signal: attempt.signal,
         onProgress(done) {
@@ -112,11 +120,11 @@ export function openSaveDialog({ store, player, media, notices, sounds, preferen
     } catch (error) {
       attempt.abort();
       if (stopper.signal.aborted) return;
-      if (watch.left) { console.warn(error); showInterrupted(settings); } else showProblem(error);
+      if (watch?.left && error instanceof ExportInterrupted) { console.warn(error); showInterrupted(settings); } else showProblem(error);
     } finally {
-      watch.stop();
+      watch?.stop();
       delete dialog.dataset.working;
-      player.rest(false);
+      if (!stopper.signal.aborted) player.rest(false);
     }
   }
 

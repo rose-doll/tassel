@@ -3,9 +3,9 @@ import { createSignal } from './changeSignal.js';
 
 const CLOSED = { selectedId: null, cutAfterId: null, panel: null, typing: false };
 
-export function createEditorSession() {
+export function createEditorSession({ zoom = null } = {}) {
   const signal = createSignal();
-  let state = { ...CLOSED, property: 'position', watching: false, asking: false, performing: false, zoom: TIMELINE_ZOOM.start };
+  let state = { ...CLOSED, property: 'position', watching: false, asking: false, performing: false, zoom: zoom ?? TIMELINE_ZOOM.start };
   let answer = null;
   let toucher = null;
   const change = (patch) => {

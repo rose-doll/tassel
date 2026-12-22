@@ -2,28 +2,16 @@ import { checkProject, isPicture, nameOf } from '../core/projectCheck.js';
 import { isOwnFont } from '../core/projectMedia.js';
 import { copyOfProject, newId } from '../core/projectModel.js';
 import { BackupProblem, packBackup, unpackBackup } from './backupFile.js';
-import { holdEdit } from './editLock.js';
+import { holdEdit, whileNothingElseRestores } from './editLock.js';
 import { projectDatabase } from './projectDatabase.js';
+import { HEAVY, readStoredFile } from './storedFile.js';
 
-const HEAVY = ['blob', 'audioBlob'];
 const REASONS = {
   damaged: 'This backup is damaged and could not be opened.',
-  newer: 'This backup came from a newer Tassel. Go online, close and reopen the app, then try again.',
+  newer: 'This backup came from a newer Tassel. Go online, tap Update on the main menu when it appears, then try again.',
 };
 
 const favouriteFonts = (choices) => (choices?.favourites?.fonts ?? []).filter(isOwnFont);
-
-async function readFile(id) {
-  try {
-    const record = await projectDatabase.loadMedia(id);
-    if (!record?.blob) return { record: null };
-    await Promise.all(HEAVY.map((part) => record[part]?.slice(0, 1).arrayBuffer()));
-    return { record };
-  } catch (error) {
-    console.warn('A file could not be read', error);
-    return { isUnreadable: true };
-  }
-}
 
 export async function backUp(ids, choices = null) {
   const saved = (await Promise.all(ids.map((id) => projectDatabase.loadProject(id)))).filter(Boolean);
@@ -39,7 +27,7 @@ export async function backUp(ids, choices = null) {
   const unreadable = new Map();
   for (const [id, entry] of details) {
     const name = entry?.name ?? (isOwnFont(id) ? 'a font' : 'a file');
-    const { record, isUnreadable } = await readFile(id);
+    const { record, isUnreadable } = await readStoredFile(id);
     if (isUnreadable) { unreadable.set(id, name); continue; }
     if (!record && extraFonts.includes(id)) continue;
     if (!record) { missing.push(name); continue; }
@@ -47,8 +35,8 @@ export async function backUp(ids, choices = null) {
     media.push({ id, ...(isOwnFont(id) ? { name: record.name } : {}), strip: record.strip ?? null, soundIsFile: Boolean(same) });
     HEAVY.filter((part) => record[part] && !(part === 'audioBlob' && same)).forEach((part) => { blobs[`${id}/${part}`] = record[part]; });
   }
-  if (unreadable.size && !media.length) throw new Error('No files could be read');
   const isComplete = (project) => !Object.keys(project.media ?? {}).some((id) => unreadable.has(id));
+  if (unreadable.size && !media.length && !projects.some(isComplete)) throw new Error('No files could be read');
   const kept = Object.fromEntries(projects.filter(isComplete).map(({ id, updatedAt }) => [id, updatedAt]));
   return { file: packBackup({ projects, media, ...(choices ? { choices } : {}) }, blobs), missing, unreadable: [...unreadable.values()], leftOut, kept };
 }
@@ -63,17 +51,19 @@ async function bringBackFiles(project, records, blobs, onSaved) {
   for (const id of Object.keys(project.media)) {
     const record = records.get(id);
     const blob = blobs[`${id}/blob`];
-    if (!record || !blob || (await projectDatabase.loadMedia(id))?.blob?.size) continue;
+    if (!record || !blob?.size) continue;
+    const here = await readStoredFile(id);
+    if (here.record) continue;
     const strip = isPicture(record.strip?.url) ? { url: record.strip.url, count: Number(record.strip.count) || 1 } : null;
     await projectDatabase.saveMedia({ id, name: String(project.media[id].name), blob, strip, audioBlob: record.soundIsFile ? blob : blobs[`${id}/audioBlob`] ?? null });
-    onSaved(id);
+    if (!here.isUnreadable) onSaved(id);
   }
 }
 
 async function bringBackFonts(records, blobs) {
   for (const [id, { name }] of records) {
     const blob = blobs[`${id}/blob`];
-    if (isOwnFont(id) && blob && !(await projectDatabase.loadMedia(id))) await projectDatabase.saveMedia({ id, name: String(name ?? 'My font').slice(0, 40), blob, addedAt: Date.now() });
+    if (isOwnFont(id) && blob?.size && !(await readStoredFile(id)).record) await projectDatabase.saveMedia({ id, name: String(name ?? 'My font').slice(0, 40), blob, addedAt: Date.now() });
   }
 }
 
@@ -92,12 +82,7 @@ async function bringBackEdit(saved, records, blobs) {
   return back.name;
 }
 
-export async function restore(file, onProgress = () => {}, onChoices = () => {}) {
-  const { list, blobs } = await unpackBackup(file);
-  const { projects, media = [], choices } = list;
-  if (!Array.isArray(projects) || !Array.isArray(media)) throw new BackupProblem(REASONS.damaged);
-  if (!projects.length) throw new BackupProblem('There are no edits in this backup.');
-  const records = new Map(media.filter((record) => typeof record?.id === 'string').map((record) => [record.id, record]));
+async function bringBackAll({ projects, choices }, records, blobs, onProgress, onChoices) {
   const release = await holdEdit(`restore-${newId()}`);
   const names = [];
   const leftOut = [];
@@ -123,4 +108,13 @@ export async function restore(file, onProgress = () => {}, onChoices = () => {})
   const isFull = errors.some(({ name }) => name === 'QuotaExceededError');
   if (!names.length) throw errors.find(({ name }) => name === 'QuotaExceededError') ?? errors[0];
   return { names, leftOut, isFull };
+}
+
+export async function restore(file, onProgress = () => {}, onChoices = () => {}, onWait = () => {}) {
+  const { list, blobs } = await unpackBackup(file);
+  const { projects, media = [] } = list;
+  if (!Array.isArray(projects) || !Array.isArray(media)) throw new BackupProblem(REASONS.damaged);
+  if (!projects.length) throw new BackupProblem('There are no edits in this backup.');
+  const records = new Map(media.filter((record) => typeof record?.id === 'string').map((record) => [record.id, record]));
+  return whileNothingElseRestores(() => bringBackAll(list, records, blobs, onProgress, onChoices), onWait);
 }

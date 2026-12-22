@@ -5,7 +5,11 @@ export function createSignal() {
       listeners.add(listener);
       return () => listeners.delete(listener);
     },
-    notify(...args) { [...listeners].forEach((listener) => listener(...args)); },
+    notify(...args) {
+      for (const listener of [...listeners]) {
+        try { listener(...args); } catch (error) { console.error('A change was not handled everywhere', error); }
+      }
+    },
     clear() { listeners.clear(); },
   };
 }

@@ -1,5 +1,6 @@
 import { el } from './elementBuilder.js';
 import { icon } from './icons.js';
+import { keepStillWhileScrolling } from './scrollSafeSlider.js';
 
 export function slider({ label, min, max, step = 0.01, read, write, done, format = (v) => v, rest = min }) {
   const output = el('output', {});
@@ -12,6 +13,7 @@ export function slider({ label, min, max, step = 0.01, read, write, done, format
     input.style.setProperty('--to', to);
     output.textContent = format(value);
   };
+  keepStillWhileScrolling(input);
   input.addEventListener('input', () => write(Number(input.value)));
   input.addEventListener('change', () => done?.());
   refresh();
@@ -58,7 +60,7 @@ export const iconButton = (name, label, onClick, extra = {}) =>
   el('button', { type: 'button', className: 'icon-button', 'aria-label': label, onClick, ...extra }, icon(name));
 
 export const aspectIcon = (ratio, size = 26, content = null) => el('i', { className: 'aspect', style: {
-  width: `${Math.round(size * Math.min(1, ratio))}px`, height: `${Math.round(size * Math.min(1, 1 / ratio))}px`,
+  width: `${Math.round(size * Math.min(1, ratio))}px`, aspectRatio: ratio,
 } }, content);
 
 export function tapSoundButton(preferences) {

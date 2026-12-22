@@ -5,6 +5,7 @@ import { chips } from './controls.js';
 import { el } from './elementBuilder.js';
 
 export function createExportChoices({ aspect, seconds, preferences, canMake, onStart }) {
+  const place = EXPORT.bestFor[aspect];
   let choice = settledChoice(preferences.values.exportChoice);
   const rows = [['Size', 'size', EXPORT.sizes], ['Frames each second', 'rate', EXPORT.rates], ['Quality', 'quality', EXPORT.qualities]]
     .map(([title, part, options]) => {
@@ -19,17 +20,18 @@ export function createExportChoices({ aspect, seconds, preferences, canMake, onS
     choice = { ...EXPORT.recommended };
     preferences.set('exportChoice', choice);
     refresh();
-  } }, `Use the best settings for ${EXPORT.postingTo}`);
+  } }, `Use the best settings for ${place}`);
   const start = el('button', { type: 'button', className: 'main-button', onClick: () => onStart(videoSettings(choice, aspect)) });
 
   function refresh() {
     rows.forEach(({ row }) => row.refresh());
     const best = isRecommended(choice);
-    reset.hidden = best;
+    reset.hidden = best || !place;
+    advice.hidden = best && !place;
     advice.classList.toggle('best', best);
-    advice.textContent = best ? `Best for posting on ${EXPORT.postingTo}.` : EXPORT.notes[choice.size > EXPORT.recommended.size ? 'bigger' : choice.rate > EXPORT.recommended.rate ? 'smoother' : 'other'];
+    advice.textContent = best ? `Best for ${place}` : EXPORT.notes[choice.size > EXPORT.recommended.size ? 'bigger' : choice.rate > EXPORT.recommended.rate ? 'smoother' : 'other'];
     const size = Math.max(1, Math.round(megabytesOf(videoSettings(choice, aspect), seconds, SOUND.bitrate)));
-    start.textContent = `Export, up to ${size} MB`;
+    start.textContent = `Export, about ${size} MB`;
   }
   refresh();
 

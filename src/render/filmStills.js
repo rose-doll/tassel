@@ -2,6 +2,7 @@ import { stripIndexAt } from '../core/timelineMath.js';
 
 export function createFilmStills(media, onReady) {
   const strips = new Map();
+  const canvas = document.createElement('canvas');
 
   function stripImage(id, strip) {
     if (!strips.has(id)) {
@@ -22,12 +23,14 @@ export function createFilmStills(media, onReady) {
       if (!ready) return null;
       const width = image.naturalWidth / strip.count;
       const index = stripIndexAt(item, localT, details, strip.count);
-      const canvas = document.createElement('canvas');
       canvas.width = width;
       canvas.height = image.naturalHeight;
       canvas.getContext('2d').drawImage(image, index * width, 0, width, canvas.height, 0, 0, width, canvas.height);
       return { source: canvas, width: details.width, height: details.height, standIn: true };
     },
-    destroy: () => strips.clear(),
+    destroy() {
+      strips.clear();
+      canvas.width = 0;
+    },
   };
 }

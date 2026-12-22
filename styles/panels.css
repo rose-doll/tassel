@@ -25,6 +25,7 @@ textarea:focus { outline: 0; border-color: var(--gold); }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; flex-shrink: 0; }
 .chips.scrolling { flex-wrap: nowrap; overflow-x: auto; margin: 0 -16px; padding: 6px 16px 2px; scrollbar-width: none; }
 .chips.even > .chip { flex: 1; align-content: end; padding: 6px 8px; }
+.chips.video-shapes > .chip { flex: 1 0 auto; min-width: 76px; align-content: end; padding: 6px 8px; }
 .chips.even > .chip:not(:has(.aspect)) { align-content: center; }
 .chip { position: relative; flex: none; display: grid; justify-items: center; align-content: center; gap: 4px; min-height: 44px; padding: 6px 14px; border-radius: var(--patch); box-shadow: inset 0 0 0 1px var(--line); font-size: 14px; font-weight: 500; white-space: nowrap; }
 .all-options { display: flex; align-items: center; gap: 6px; padding-left: 8px; box-shadow: inset 0 0 0 1px var(--gold); }

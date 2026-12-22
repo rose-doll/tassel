@@ -1,4 +1,5 @@
 import { usedMediaIds } from '../core/projectMedia.js';
+import { soundWindows } from '../core/soundPlan.js';
 import { projectDatabase } from '../storage/projectDatabase.js';
 import { createSignal } from '../state/changeSignal.js';
 import { beatsOf, importMedia, outlineOf } from './mediaImport.js';
@@ -37,6 +38,10 @@ export function createMediaLibrary() {
       const used = usedMediaIds(project);
       return Object.values(project.media).filter(({ id }) => used.has(id) && !loaded.has(id)).map(({ name }) => name);
     },
+    async unreadableSoundsIn(project) {
+      const heard = await sounds.load(soundWindows(project));
+      return [...heard].filter(([id, stretches]) => loaded.has(id) && stretches.some(({ buffer, isPartial }) => !buffer || isPartial)).map(([id]) => project.media[id].name);
+    },
     urlOf: (id) => loaded.get(id)?.url ?? null,
     blobOf: (id) => loaded.get(id)?.blob ?? null,
     stripOf: (id) => loaded.get(id)?.strip ?? null,
@@ -52,8 +57,9 @@ export function createMediaLibrary() {
     },
     async picturesReady(ids) {
       await Promise.all(ids.map((id) => {
-        this.pictureOf(id);
-        return loaded.get(id)?.picture.decode().catch(() => {});
+        const entry = loaded.get(id);
+        const decode = () => { this.pictureOf(id); return entry?.picture.decode(); };
+        return decode()?.catch(() => { entry.picture = null; return decode(); }).catch(() => {});
       }));
     },
     soundOutline: (id) => outlineOf(loaded.get(id).audioBlob),

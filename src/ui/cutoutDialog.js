@@ -77,13 +77,13 @@ export async function cutOutByHand(app, item, localT) {
     if (work.empty) { notices.problem('This would erase everything. Tap Undo, or bring some of it back.'); return false; }
     notices.busy('Cutting it out');
     try {
-      const file = new File([await work.finished()], `${details.name}.png`, { type: 'image/png' });
+      const file = new File([await work.finished(details.name)], `${details.name}.png`, { type: 'image/png' });
       const made = { ...await media.add(file, { asPage: Boolean(item.pages) }), name: details.name, madeAt: details.madeAt, madeFrom: wholeId };
       store.apply((project) => swapPicture(project, item.id, id, made));
       return true;
     } catch (error) {
       console.error(error);
-      notices.problem(error.name === 'QuotaExceededError' ? 'This device is out of space.' : 'That did not work. Please try again.');
+      notices.problem(error.name === 'QuotaExceededError' ? 'This device is out of space.' : error.name === 'ImportProblem' ? error.message : 'That did not work. Please try again.');
       return false;
     } finally {
       notices.busy(null);

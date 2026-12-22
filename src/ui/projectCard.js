@@ -21,7 +21,7 @@ export function createProjectCard(project, { onReopen, onChange, onBackedUp, tak
       console.error(error);
       notices.problem('That did not work. Your edit is unchanged. Try again.');
     } finally {
-      release();
+      await release();
     }
   }
 

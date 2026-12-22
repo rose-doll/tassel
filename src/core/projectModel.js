@@ -1,9 +1,11 @@
 import { APP } from '../config/appConfig.js';
 import { REST_POSE } from './keyframes.js';
 import { PROJECT_VERSION } from './projectUpgrade.js';
+import { usualFraming } from './usualFraming.js';
 import { DEFAULT_TEXT_STYLE } from '../config/textStyles.js';
 
-export const newId = () => crypto.randomUUID().slice(0, 8);
+const ID_LENGTH = 16;
+export const newId = () => crypto.randomUUID().replaceAll('-', '').slice(0, ID_LENGTH);
 
 export const createProject = (name, aspect) => ({
   version: PROJECT_VERSION, id: newId(), name, aspect, updatedAt: Date.now(), media: {}, clips: [], layers: [], songs: [],
@@ -24,8 +26,8 @@ const createItem = (kind, extra) => ({
 
 const lengthOf = (media) => (media.kind === 'image' ? APP.defaultStillSeconds : media.duration);
 
-export const createClip = (media) => createItem(media.kind, {
-  mediaId: media.id, duration: lengthOf(media), framing: 'fill', mirrorEdges: !media.seeThrough, transition: null,
+export const createClip = (media, frameRatio) => createItem(media.kind, {
+  mediaId: media.id, duration: lengthOf(media), transition: null, ...usualFraming(media, frameRatio),
 });
 
 export const createLayer = (media, start) => createItem(media.kind, {
