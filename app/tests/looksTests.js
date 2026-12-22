@@ -55,7 +55,6 @@ test('a favourite font of her own travels with a full backup, but not with a sin
   const font = `font-test-${crypto.randomUUID()}`;
   const project = { ...createProject('fonts', '9:16'), id: `test-${crypto.randomUUID()}` };
   const choices = { favourites: { fonts: [font] }, looks: [] };
-  const made = [project];
   try {
     await projectDatabase.saveMedia({ id: font, name: 'Mine', blob: new Blob(['letters']), addedAt: 1 });
     await projectDatabase.saveProject(project);
@@ -65,18 +64,23 @@ test('a favourite font of her own travels with a full backup, but not with a sin
     const heard = [];
     await restore(single.file, undefined, (saved) => heard.push(saved));
     same([heard, await projectDatabase.loadMedia(font)], [[], undefined]);
+    await projectDatabase.deleteProject(project);
     await restore(all.file, undefined, (saved) => heard.push(saved));
     const back = await projectDatabase.loadMedia(font);
     same([heard, back.name, await back.blob.text()], [[choices], 'Mine', 'letters']);
   } finally {
-    made.push(...(await projectDatabase.listProjects()).filter(({ name }) => name === 'fonts copy'));
-    await Promise.all(made.map(projectDatabase.deleteProject));
+    await projectDatabase.deleteProject(project);
     await projectDatabase.deleteMedia(font);
   }
 });
 test('a heart stays on the look it was on when two looks are the same', () => {
   const phone = chosen([lookOf(1, 'glow', 0.4), lookOf(2, 'glow', 0.4)], { effects: ['look-2'] });
   same([bringBackChoices(phone, JSON.parse(JSON.stringify(choicesToBackUp(phone)))), phone.values.favourites], [false, { effects: ['look-2'] }]);
+});
+test('the strength of a look from a backup always ends up between none and full', () => {
+  const phone = chosen([], {});
+  bringBackChoices(phone, { looks: [5, -1, null, '0.5', 0.4].map((amount, i) => ({ ...lookOf(i + 1, 'glow', amount), effects: [{ type: 'glow', amount, onBeat: i === 0 }, { type: 'shake', amount: i / 10 }] })) });
+  same(phone.values.looks.map(({ effects }) => effects[0].amount), [1, 0, 0, 0, 0.4]);
 });
 test('odd numbers and colours in a backup are made safe', () => {
   const phone = chosen([], {});

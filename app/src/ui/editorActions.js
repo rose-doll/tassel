@@ -3,6 +3,7 @@ import { liftClip, lowerLayer } from '../core/laneMoves.js';
 import * as edits from '../core/projectEdits.js';
 import { createClip, createLayer, createSong, createText } from '../core/projectModel.js';
 import { findItem, mainEnd, startOf } from '../core/timelineMath.js';
+import { aspectRatio } from '../core/videoShape.js';
 import { createClipActions } from './clipActions.js';
 import { createFileBringer } from './fileBringer.js';
 import { ACCEPT, pickFiles } from './filePicker.js';
@@ -27,14 +28,14 @@ export function createEditorActions(app) {
       let index = insertIndex();
       const first = !store.project.clips.length;
       let firstId = null;
-      await bringIn(files, (details) => {
-        const clip = createClip(details);
+      const allAdded = await bringIn(files, (details) => {
+        const clip = createClip(details, aspectRatio(store.project.aspect));
         store.apply((p) => edits.insertClip(edits.addMedia(p, details), clip, index));
         index += 1;
         firstId ??= clip.id;
         player.seek(startOf(store.project, firstId));
       });
-      if (first && firstId) notices.say('Tap a clip to edit it.');
+      if (first && firstId && allAdded) notices.say('Tap a clip to edit it.');
     },
     async addLayers() {
       const files = await pickFiles(ACCEPT.visuals);

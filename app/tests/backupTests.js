@@ -3,20 +3,13 @@ import { createProject } from '../src/core/projectModel.js';
 import { packBackup } from '../src/storage/backupFile.js';
 import { backUp, restore } from '../src/storage/editBackup.js';
 import { projectDatabase } from '../src/storage/projectDatabase.js';
+import { brokenBlob, lostRecord, outOfSpace, whilePretending, whileStored } from './pretendStore.js';
 import { same, test, report } from './testRunner.js';
 
 const newEdit = (name, extra = {}) => ({ ...createProject(name, '9:16'), id: `test-${crypto.randomUUID()}`, ...extra });
 const putAway = (projects) => Promise.all(projects.map((project) => projectDatabase.deleteProject(project)));
 const isSaved = async ({ id }) => Boolean(await projectDatabase.loadProject(id));
 const failure = (promise) => promise.then(() => 'worked', ({ name, message }) => [name, message.split(' ').slice(0, 4).join(' ')].join(': '));
-
-const { loadProject } = projectDatabase;
-const pretend = new Map();
-projectDatabase.loadProject = async (id) => pretend.get(id) ?? loadProject(id);
-async function whileStored(edits, run) {
-  edits.forEach((edit) => pretend.set(edit.id, edit));
-  try { return await run(); } finally { edits.forEach(({ id }) => pretend.delete(id)); }
-}
 
 const DAMAGED = {
   'no songs': { songs: undefined }, 'no files list': { media: null }, 'an empty file entry': { media: { x: null } }, 'an empty clip': { clips: [null] },
@@ -47,19 +40,11 @@ test('an edit from a newer Tassel goes into a backup, but is not opened here', a
 test('an edit whose file cannot be read does not count as backed up', async () => {
   const [good, bad, unfit] = ['good', 'bad', 'unfit'].map((name) => `${name}-${crypto.randomUUID()}`);
   const edits = [good, bad, unfit].map((id) => newEdit(id, { media: { [id]: { id, name: id.split('-')[0] } } }));
-  const { loadMedia } = projectDatabase;
-  const broken = { size: 9, slice: () => ({ arrayBuffer: () => Promise.reject(new Error('gone')) }) };
-  projectDatabase.loadMedia = async (id) => {
-    if (id === bad) throw new DOMException('lost', 'UnknownError');
-    return { [good]: { blob: new Blob(['fine']) }, [unfit]: { blob: broken } }[id] ?? loadMedia(id);
-  };
-  try {
+  await whilePretending('loadMedia', { [good]: async () => ({ blob: new Blob(['fine']) }), [bad]: lostRecord, [unfit]: async () => ({ blob: brokenBlob }) }, async () => {
     const made = await whileStored(edits, () => backUp(edits.map(({ id }) => id)));
     same([made.unreadable, made.missing, Object.keys(made.kept)], [['bad', 'unfit'], [], [edits[0].id]]);
     same(await failure(whileStored(edits, () => backUp([edits[1].id]))), 'Error: No files could be');
-  } finally {
-    projectDatabase.loadMedia = loadMedia;
-  }
+  });
 });
 test('odd names and an empty file on the device do not stop a backup being opened', async () => {
   const id = `test-${crypto.randomUUID()}`;
@@ -97,18 +82,13 @@ test('opening a backup never replaces a file already on the device', async () =>
 test('running out of space partway keeps what came back and names the rest', async () => {
   const file = `test-${crypto.randomUUID()}`;
   const [first, big, last] = ['First', 'Big', 'Last'].map((name) => newEdit(name, name === 'Big' ? { media: { [file]: { id: file, name: 'film' } } } : {}));
-  const { saveProject } = projectDatabase;
-  projectDatabase.saveProject = (project) => (project.id === big.id ? Promise.reject(new DOMException('full', 'QuotaExceededError')) : saveProject(project));
   const heard = [];
-  try {
+  await whilePretending('saveProject', { [big.id]: outOfSpace }, async () => {
     const result = await restore(packBackup({ projects: [first, big, last], media: [{ id: file }], choices: { looks: [] } }, { [`${file}/blob`]: new Blob(['film']) }), undefined, (choices) => heard.push(choices));
     same([result, heard.length], [{ names: ['First', 'Last'], leftOut: ['Big'], isFull: true }, 1]);
     same(await projectDatabase.loadMedia(file), undefined);
     same(await failure(restore(packBackup({ projects: [big], media: [] }, {}))), 'QuotaExceededError: full');
-  } finally {
-    projectDatabase.saveProject = saveProject;
-    await putAway([first, big, last]);
-  }
+  }).finally(() => putAway([first, big, last]));
 });
 test('a file with the wrong kind of contents is called damaged', async () => {
   const wrong = [{ projects: 'x' }, { projects: [newEdit('a')], media: 5 }, { projects: [newEdit('b', DAMAGED['no songs'])] }];

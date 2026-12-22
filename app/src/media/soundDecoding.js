@@ -1,7 +1,10 @@
+import { APP } from '../config/appConfig.js';
 import { SOUND } from '../config/soundSettings.js';
 
 export const decodeSound = async (blob) =>
   new OfflineAudioContext(SOUND.channels, 1, SOUND.rate).decodeAudioData(await blob.arrayBuffer());
+
+export const endsEarly = (decodedSeconds, wantedSeconds) => wantedSeconds - decodedSeconds > APP.unnoticedGapSeconds;
 
 export function cropSound(buffer, from, to) {
   const first = Math.max(0, Math.floor(from * buffer.sampleRate));

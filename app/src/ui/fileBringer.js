@@ -12,6 +12,7 @@ export function createFileBringer({ media, notices }) {
         const details = await media.add(file, options);
         place(details);
         if (/gif$/i.test(file.type)) failed.push(`"${details.name}" is a moving GIF, so only its first picture was added.`);
+        if (details.soundIsPartial) failed.push(`Part of "${details.name}" could not be read, so it ends early.`);
         if (details.soundUnreadable) failed.push(`The sound in "${details.name}" could not be read, so it is silent.`);
       } catch (error) {
         console.error(error);
@@ -20,5 +21,6 @@ export function createFileBringer({ media, notices }) {
     }
     notices.busy(null);
     if (failed.length) notices.problem(failed.join(' '));
+    return !failed.length;
   };
 }

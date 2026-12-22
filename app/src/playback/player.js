@@ -2,6 +2,7 @@ import { APP } from '../config/appConfig.js';
 import { soundWindows } from '../core/soundPlan.js';
 import { projectDuration } from '../core/timelineMath.js';
 import { sizeFromLongSide } from '../core/videoShape.js';
+import { fontTrouble } from '../render/fontLoading.js';
 import { createFilmStills } from '../render/filmStills.js';
 import { createPictureSources } from '../render/pictureSources.js';
 import { createSceneRenderer } from '../render/sceneRenderer.js';
@@ -59,11 +60,21 @@ export function createPlayer({ canvas, store, media, onProblem }) {
       if (time >= run.untilT || run.context.state !== 'running') stop();
     }
     const { width, height } = sizeFromLongSide(project.aspect, APP.previewLongSide);
-    renderer.resize(width, height);
-    pool.sync(project, shownTime(), Boolean(run));
-    renderer.render(shownProject(), shownTime(), getSource, { playing: Boolean(run) });
+    try {
+      renderer.resize(width, height);
+      pool.sync(project, shownTime(), Boolean(run));
+      renderer.render(shownProject(), shownTime(), getSource, { playing: Boolean(run) });
+    } catch (error) {
+      console.error(error);
+      if (run || starting) stop();
+      onProblem('drawing');
+    }
     signal.notify();
     if (run) requestDraw();
+  }
+
+  function drawForPicture() {
+    try { return renderer.render(store.project, shownTime(), getSource); } catch (error) { console.warn('No picture could be taken', error); return null; }
   }
 
   function requestDraw() {
@@ -125,6 +136,7 @@ export function createPlayer({ canvas, store, media, onProblem }) {
       requestDraw();
     }),
     media.subscribe(() => requestDraw()),
+    fontTrouble.subscribe(() => onProblem('font')),
   ];
   warmSounds();
   prepareDrawing();
@@ -155,9 +167,8 @@ export function createPlayer({ canvas, store, media, onProblem }) {
       if (on) { stop(); pool.rest(); renderer.forget(new Set()); text.clear(); } else requestDraw();
     },
     snapshot(height) {
-      const { project } = store;
-      const seen = renderer.render(project, shownTime(), getSource);
-      if (renderer.lost || !seen.length || !seen.every(({ item }) => renderer.boxOf(item))) return null;
+      const seen = drawForPicture();
+      if (!seen || renderer.lost || !seen.length || !seen.every(({ item }) => renderer.boxOf(item))) return null;
       const still = document.createElement('canvas');
       still.height = height;
       still.width = Math.round((canvas.width / canvas.height) * height);

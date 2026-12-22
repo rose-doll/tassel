@@ -91,16 +91,17 @@ test('the screen is held while showing, and again on coming back', async () => {
   page.turn(false); await count();
   same([counts, locks[1].released], [[1, 1, 1, 1, 2, 2], true]);
 });
-test('a stuck export is only called stopped after she left and came back', async () => {
-  const outcome = async (act) => {
+test('a stuck export is only called stopped after she left and came back, and a slow start is not', async () => {
+  const outcome = async (act, begun = true) => {
     const page = createPage();
-    const watch = createExportWatch(page, 40, 5);
+    const watch = createExportWatch(page, 40, 5, 60000);
+    if (begun) watch.moved();
     act(page);
     const result = await Promise.race([watch.interrupted.catch((error) => error.name), wait(120).then(() => 'still going')]);
     watch.stop();
     return result;
   };
-  same(await Promise.all([outcome(() => {}), outcome((page) => page.turn(true)), outcome((page) => { page.turn(true); page.turn(false); })]),
-    ['still going', 'still going', 'ExportInterrupted']);
+  same(await Promise.all([outcome(() => {}), outcome((page) => page.turn(true)), outcome((page) => { page.turn(true); page.turn(false); }), outcome((page) => { page.turn(true); page.turn(false); }, false)]),
+    ['still going', 'still going', 'ExportInterrupted', 'still going']);
 });
 report();

@@ -54,7 +54,7 @@
 .timeline.reordering .add-clip { opacity: 0; }
 .playhead { position: absolute; z-index: 5; left: 50%; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--thread); pointer-events: none; }
 .playhead-tassel { position: absolute; top: -4px; left: -7px; width: 16px; filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.8)); animation: none; transform: rotate(var(--swing, 0deg)); }
-.playhead-tassel .silk { height: 17px; animation: none; transform: rotate(calc(var(--swing, 0deg) * 0.45)); }
+.playhead-tassel .silk { height: 22px; animation: none; transform: rotate(calc(var(--swing, 0deg) * 0.45)); }
 @media (orientation: landscape) and (min-width: 600px) { .timeline { border-top: 1px solid var(--line); } }
 .span-mark { position: absolute; bottom: 0; height: 4px; background: var(--gold); }
 .bar.card .bar-content { background: var(--raised); }

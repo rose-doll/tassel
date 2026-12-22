@@ -1,64 +1,9 @@
 import { isOwnFont } from '../core/projectMedia.js';
 import { canTidyFiles } from '../core/projectCheck.js';
+import { createDatabaseConnection } from './databaseConnection.js';
 
 const NEARLY_FULL = 0.85;
-const DB = { name: 'tassel', version: 1 };
-let opening = null;
-let connection = null;
-
-const settle = (request) => new Promise((resolve, reject) => {
-  request.onsuccess = () => resolve(request.result);
-  request.onerror = () => reject(request.error);
-});
-
-function forgetConnection() {
-  opening = null;
-  connection = null;
-}
-
-const DROPPED = new Set(['InvalidStateError', 'UnknownError']);
-
-async function sturdily(task) {
-  try {
-    return await task();
-  } catch (error) {
-    if (!DROPPED.has(error?.name)) throw error;
-    forgetConnection();
-    return task();
-  }
-}
-
-function open() {
-  opening ??= new Promise((resolve, reject) => {
-    const request = indexedDB.open(DB.name, DB.version);
-    request.onupgradeneeded = () => {
-      request.result.createObjectStore('projects', { keyPath: 'id' });
-      request.result.createObjectStore('media', { keyPath: 'id' });
-    };
-    request.onsuccess = () => {
-      connection = request.result;
-      connection.onclose = forgetConnection;
-      resolve(request.result);
-    };
-    request.onerror = () => { opening = null; reject(request.error); };
-  });
-  return opening;
-}
-
-const read = (name, ask) => sturdily(async () => settle(ask((await open()).transaction(name, 'readonly').objectStore(name))));
-
-function writeThrough(database, names, run, more) {
-  return new Promise((resolve, reject) => {
-    const transaction = database.transaction(names, 'readwrite');
-    transaction.oncomplete = () => resolve();
-    transaction.onabort = () => reject(transaction.error ?? new Error('Could not save'));
-    run(...names.map((name) => transaction.objectStore(name)));
-    if (!more) transaction.commit?.();
-  });
-}
-
-const write = (names, run, more = false) => sturdily(() => (connection ? writeThrough(connection, names, run, more)
-  : open().then((database) => writeThrough(database, names, run, more))));
+const DB = { name: 'tassel', version: 1, stores: ['projects', 'media'] };
 
 function deleteUnlisted(projects, media, ids) {
   projects.getAll().onsuccess = ({ target: { result: saved } }) => {
@@ -69,7 +14,7 @@ function deleteUnlisted(projects, media, ids) {
   };
 }
 
-export const projectDatabase = {
+const storeThrough = ({ read, write }) => ({
   async listProjects() {
     const all = await read('projects', (source) => source.getAll());
     return all.sort((a, b) => b.updatedAt - a.updatedAt);
@@ -90,4 +35,7 @@ export const projectDatabase = {
     return quota > 0 && usage / quota > NEARLY_FULL;
   },
   keepSafe: () => navigator.storage?.persist?.().catch(() => false),
-};
+});
+
+export const createProjectDatabase = (name) => storeThrough(createDatabaseConnection({ ...DB, name }));
+export const projectDatabase = createProjectDatabase(DB.name);

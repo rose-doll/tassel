@@ -61,7 +61,7 @@ test('a backup reminder shows after a week, and only while something is not back
   const values = { backups: { kept: {}, since: null } };
   const preferences = { values, set(name, value) { values[name] = value; } };
   const reminder = createBackupReminder({ preferences, onBackUp() {}, clock: () => now });
-  const title = () => (reminder.node.hidden ? 'hidden' : reminder.node.querySelector('b').textContent);
+  const title = () => (!reminder.isWanted ? 'hidden' : reminder.node.querySelector('b').textContent);
   const edits = [{ id: 'a', updatedAt: now - DAY }, { id: 'b', updatedAt: now - DAY }];
   const seen = [];
   const look = (saved = edits) => { reminder.refresh(saved); seen.push(title()); };

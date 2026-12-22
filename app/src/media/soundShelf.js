@@ -1,6 +1,7 @@
 import { SOUND } from '../config/soundSettings.js';
 import { holdsWindow } from '../core/soundPlan.js';
-import { cropSound, decodeSound } from './soundDecoding.js';
+import { soundLength } from './audioExtraction.js';
+import { cropSound, decodeSound, endsEarly } from './soundDecoding.js';
 import { soundExcerpt } from './soundExcerpt.js';
 
 export function createSoundShelf(blobOf) {
@@ -11,14 +12,19 @@ export function createSoundShelf(blobOf) {
     const blob = blobOf(id);
     const stretches = [];
     let whole = null;
+    let fullSeconds = null;
     for (const { from, to } of windows) {
       const wide = { from: Math.max(0, from - SOUND.spareSeconds), to: to + SOUND.spareSeconds };
       const empty = { ...wide, buffer: null, offset: 0 };
       try {
         const part = blob && !whole && await soundExcerpt(blob, wide.from, wide.to, { longerThan: SOUND.wholeClipSeconds }).catch(() => null);
         if (blob && !part) whole ??= await decodeSound(blob);
-        stretches.push(!blob ? empty : part ? { ...wide, buffer: await decodeSound(part.blob), offset: part.startsAt }
-          : { ...wide, buffer: cropSound(whole, wide.from, wide.to), offset: wide.from });
+        if (!blob) { stretches.push(empty); continue; }
+        fullSeconds ??= await soundLength(blob);
+        const partSound = part && await decodeSound(part.blob);
+        const isPartial = endsEarly(part ? part.startsAt + partSound.duration : whole.duration, Math.min(to, fullSeconds));
+        stretches.push(part ? { ...wide, buffer: partSound, offset: part.startsAt, isPartial }
+          : { ...wide, buffer: cropSound(whole, wide.from, wide.to), offset: wide.from, isPartial });
       } catch (error) {
         console.warn('Sound could not be decoded', error);
         stretches.push(empty);

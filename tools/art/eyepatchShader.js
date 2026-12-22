@@ -67,7 +67,7 @@ vec4 bead(vec2 p,vec2 mid,float slope){
     return vec4(gold(normalize(vec3(lean.x,-lean.y,z)),.86+.14*sin(s.y*2.6),.8),1);}
   float r=length(q)/20.;if(r>=1.)return vec4(0);
   vec3 n=vec3(q.x,-q.y,0)/20.;n.z=sqrt(1.-r*r);
-  return vec4(jade(vec3(q/20.,n.z),n)*.8*mix(1.,.55,smoothstep(12.,20.,abs(s.x))),1);}
+  return vec4(polished(vec3(q/20.,n.z),n,vec3(.16,.001,.004),vec3(.60,.006,.014),.95)*.72*mix(1.,.55,smoothstep(12.,20.,abs(s.x))),1);}
 const float RIM=7.5;
 vec4 rim(vec2 p,float d){
   float v=(d+RIM)/RIM;if(abs(v)>=1.)return vec4(0);

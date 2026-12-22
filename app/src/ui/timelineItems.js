@@ -1,4 +1,5 @@
 import { APP } from '../config/appConfig.js';
+import { wholeTenths } from '../core/clockText.js';
 import { PROPERTIES, visibleKeys } from '../core/keyframes.js';
 import { el } from './elementBuilder.js';
 
@@ -80,7 +81,7 @@ function paintMarks(node, parts, item, shown) {
     const place = starPlace(t / item.duration);
     if (mark.dataset.keyTime !== String(t)) {
       mark.dataset.keyTime = t;
-      mark.setAttribute('aria-label', `Keyframe at ${t.toFixed(1)} seconds`);
+      mark.setAttribute('aria-label', `Keyframe at ${(wholeTenths(t) / 10).toFixed(1)} seconds`);
     }
     if (placed.get(mark) === place) return;
     placed.set(mark, place);

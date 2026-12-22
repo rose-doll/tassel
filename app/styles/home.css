@@ -11,20 +11,23 @@
 .sound-button { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin: 2px 0 26px; color: var(--muted); font-size: 14px; font-weight: 500; }
 .sound-button[aria-pressed="true"] { color: var(--pale-green); }
 .earrings { position: absolute; top: 0; right: max(26px, calc(50vw - 430px)); display: flex; align-items: flex-start; gap: 12px; }
-.earring { width: 47px; margin-top: calc(var(--safe-top) + var(--hang)); --hang: 2px; transform-origin: 50% calc(-1 * (var(--safe-top) + var(--hang))); }
+.earring { width: 40px; margin-top: calc(var(--safe-top) + var(--hang)); --hang: 2px; transform-origin: 50% calc(-1 * (var(--safe-top) + var(--hang))); }
 .earring::before { content: ""; position: absolute; left: calc(50% - 2.5px); bottom: calc(100% - 4px); width: 5px; height: calc(var(--safe-top) + var(--hang) + 124px); background: url(../art/cord.webp) 50% 100% / 5px auto repeat-y; }
-.earring + .earring { --hang: 24px; animation-delay: -1.6s; }
+.earring + .earring { --hang: 12px; animation-delay: -1.6s; }
 .earring + .earring .silk { animation-delay: -5.2s; }
 @media (max-width: 350px) { .earrings { right: 12px; gap: 6px; } }
-.shape-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; max-width: 520px; margin-bottom: 36px; }
-.shape { display: grid; grid-template: 76px auto auto / 1fr; justify-items: center; align-items: start; padding: 8px 0; font-size: 13px; font-weight: 500; line-height: 1.25; }
+@media (min-width: 700px) { .earring { width: 46px; } }
+@media (min-width: 900px) { .earring { width: 56px; } .earring + .earring { --hang: 24px; } }
+.shape-row { display: grid; grid-auto-flow: column; grid-auto-columns: clamp(60px, calc((100vw - 84px) / 4), 76px); gap: 8px; margin: 0 -20px 36px; padding: 0 20px; overflow-x: auto; scrollbar-width: none; }
+.shape-row::-webkit-scrollbar { display: none; }
+.shape { display: grid; grid-template: 76px auto auto / minmax(0, 1fr); justify-items: center; align-items: start; padding: 8px 0; font-size: 13px; font-weight: 500; line-height: 1.25; }
 .shape > span { padding-top: 10px; }
 .shape small { color: var(--muted); }
 .shape .aspect { position: relative; align-self: end; border: 0; border-radius: var(--patch); background: var(--panel); box-shadow: inset 0 0 0 1px var(--edge); }
 .shape:first-child .aspect { background: var(--crimson); box-shadow: none; }
-.shape .aspect .icon { width: 100%; height: 100%; color: var(--gold); }
+.shape .aspect .icon { position: absolute; inset: 0; width: 100%; height: 100%; color: var(--gold); }
 .shape:first-child .aspect .icon { color: var(--ivory); }
-.aspect { display: block; border: 2px solid currentColor; border-radius: 3px 3px 7px 3px; }
+.aspect { display: block; max-width: 100%; border: 2px solid currentColor; border-radius: 3px 3px 7px 3px; }
 .shelf-top { position: relative; }
 .shelf-top .eyepatch { position: absolute; right: -20px; bottom: -8px; width: 168px; pointer-events: none; filter: drop-shadow(0 6px 7px rgb(0 0 0 / 0.55)); -webkit-mask-image: linear-gradient(90deg, transparent, #000 22%); mask-image: linear-gradient(90deg, transparent, #000 22%); }
 @media (min-width: 900px) { .shelf-top .eyepatch { -webkit-mask-image: linear-gradient(90deg, transparent, #000 22%, #000 78%, transparent); mask-image: linear-gradient(90deg, transparent, #000 22%, #000 78%, transparent); } }
@@ -41,10 +44,10 @@
 .empty-shelf { grid-column: 1 / -1; display: grid; justify-items: center; gap: 6px; padding-top: 18px; text-align: center; }
 .empty-shelf .eyepatch { width: 260px; }
 .empty-shelf b { font: 700 20px var(--serif); }
-.backup-reminder { display: grid; gap: 8px; max-width: 520px; margin-bottom: 18px; padding: 16px; border: 1px solid var(--edge); border-radius: var(--patch); background: var(--panel); }
-.backup-reminder[hidden] { display: none; }
-.backup-reminder b { font: 600 18px/1.3 var(--serif); }
-.backup-reminder .button-pair { margin-top: 4px; }
+.menu-card { display: grid; gap: 8px; max-width: 520px; margin-bottom: 18px; padding: 16px; border: 1px solid var(--edge); border-radius: var(--patch); background: var(--panel); }
+.menu-card[hidden] { display: none; }
+.menu-card b { font: 600 18px/1.3 var(--serif); }
+.menu-card > :last-child { margin-top: 4px; }
 .safe-keeping { max-width: 520px; padding: 36px 0 8px; }
 .safe-keeping .hint + .hint { margin-top: 8px; }
 .safe-keeping .button-pair { margin-top: 12px; }

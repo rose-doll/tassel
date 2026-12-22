@@ -1,7 +1,7 @@
 import { createSignal } from './changeSignal.js';
 
 const PLACE = 'tassel-preferences';
-const DEFAULTS = { tapSounds: true, exportChoice: null, favourites: {}, recents: {}, looks: [], backups: { kept: {}, since: null } };
+const DEFAULTS = { tapSounds: true, timelineZoom: null, exportChoice: null, favourites: {}, recents: {}, looks: [], backups: { kept: {}, since: null } };
 
 function remembered() {
   try { return JSON.parse(localStorage.getItem(PLACE) ?? '{}') ?? {}; } catch { return {}; }

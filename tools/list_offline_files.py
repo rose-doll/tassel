@@ -8,6 +8,9 @@ APP_FOLDER = Path(__file__).resolve().parent.parent / "app"
 SKIP_FOLDERS = {"tests", "letters"}
 SKIP_FILES = {"offline-files.json", "serviceWorker.js"}
 WORKER = APP_FOLDER / "serviceWorker.js"
+START_PAGE = APP_FOLDER / "index.html"
+PROGRAM_ENDINGS = {".js", ".mjs"}
+IMPORT_MAP = re.compile(r'(<script type="importmap">\s*)(.*?)(\s*</script>)', re.DOTALL)
 
 
 def offline_files():
@@ -30,8 +33,18 @@ def fingerprint(name):
     return f"sha256-{base64.b64encode(digest).decode()}"
 
 
+def allow_only_listed_programs(files):
+    page = START_PAGE.read_text(encoding="utf-8")
+    imports = json.loads(IMPORT_MAP.search(page)[2])["imports"]
+    programs = {f"./{name}": fingerprint(name) for name in files if Path(name).suffix in PROGRAM_ENDINGS}
+    import_map = json.dumps({"imports": imports, "integrity": programs})
+    page = IMPORT_MAP.sub(lambda found: found[1] + import_map + found[3], page)
+    START_PAGE.write_text(page, encoding="utf-8", newline="\n")
+
+
 if __name__ == "__main__":
     files = list(offline_files())
+    allow_only_listed_programs(files)
     listed = [{"file": "./", "integrity": fingerprint("index.html")}]
     listed += [{"file": f"./{name}", "integrity": fingerprint(name)} for name in files]
     (APP_FOLDER / "offline-files.json").write_text(json.dumps(listed, indent=1), encoding="utf-8", newline="\n")

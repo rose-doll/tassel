@@ -3,6 +3,7 @@ import { updateItem } from '../core/projectEdits.js';
 import { pictureIdAt } from '../core/flipbook.js';
 import { sourceTimeAt } from '../core/timelineMath.js';
 import { WHOLE } from '../core/layerTransform.js';
+import { keepUsualFraming } from '../core/framingUpkeep.js';
 import { aspectRatio } from '../core/videoShape.js';
 import { grabFrame } from '../media/frameGrab.js';
 import { askBeforeLosing } from './choiceDialog.js';
@@ -70,7 +71,7 @@ export async function openCropDialog(app, item, localT) {
     mayLeave: async () => JSON.stringify(crop) === before || askBeforeLosing({ title: 'Stop cropping?', detail: 'The crop you made here will not be saved.', keep: 'Keep cropping', lose: 'Close without saving' }),
     onDone() {
       const kept = tidyCrop(asSeen(crop, item.flipped));
-      if (JSON.stringify(kept) !== JSON.stringify(item.crop ?? null)) store.apply((project) => updateItem(project, item.id, (it) => ({ ...it, crop: kept })));
+      if (JSON.stringify(kept) !== JSON.stringify(item.crop ?? null)) store.apply((project) => keepUsualFraming(project, updateItem(project, item.id, (it) => ({ ...it, crop: kept }))));
     },
   });
 }

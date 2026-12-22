@@ -19,15 +19,18 @@ vec3 gold(vec3 n,float wear,float shade){
   vec3 tint=mix(vec3(.93,.60,.22),vec3(1.,.86,.55),f);
   vec3 c=studio(r)*tint*1.05+vec3(.20,.105,.03)*(.4+.6*max(dot(n,normalize(vec3(-.5,.6,.6))),0.));
   return mix(c*vec3(.33,.22,.14),c,clamp(wear,0.,1.))*shade;}
-vec3 jade(vec3 q,vec3 n){
-  float cloud=fbm(q.xy*1.7+q.z*1.3+3.),vein=1.-abs(2.*fbm(q.xy*vec2(2.2,3.6)+cloud*2.2)-1.);
-  vec3 deep=vec3(.003,.050,.030),milk=vec3(.055,.30,.17);
-  vec3 body=mix(deep,milk,smoothstep(.25,.85,cloud)*.62);
-  body=mix(body,vec3(.30,.60,.42),pow(vein,9.)*.42);
+vec3 silver(vec3 n,float wear,float shade){
+  vec3 v=vec3(0,0,1),r=reflect(-v,n);
+  float f=pow(1.-max(n.z,0.),5.),grey=dot(studio(r),vec3(.35,.4,.25));
+  vec3 c=mix(vec3(.74,.79,.86),vec3(.96,.98,1.),f)*(grey*1.15+.05+.16*max(dot(n,normalize(vec3(-.5,.6,.6))),0.));
+  return mix(c*vec3(.24,.26,.31),c,clamp(wear,0.,1.))*shade;}
+vec3 polished(vec3 q,vec3 n,vec3 deep,vec3 bright,float gloss){
+  float cloud=fbm(q.xy*1.5+q.z*1.1+7.);
+  vec3 body=mix(deep,bright,smoothstep(.2,.9,cloud)*.55+.2);
   vec3 l=normalize(vec3(-.5,.65,.55));
-  float wrap=max((dot(n,l)+.45)/1.45,0.),through=pow(max(dot(n,normalize(vec3(.45,-.72,.45))),0.),2.2);
-  vec3 c=body*(.22+1.35*wrap)+vec3(.05,.40,.18)*through*.5;
-  float f=.035+.75*pow(1.-max(n.z,0.),4.5);
-  return c+studio(reflect(vec3(0,0,-1),n))*f*1.15+vec3(1.,.97,.9)*pow(max(dot(reflect(vec3(0,0,-1),n),l),0.),240.)*1.4;}
+  float wrap=max((dot(n,l)+.4)/1.4,0.),through=pow(max(dot(n,normalize(vec3(.45,-.72,.45))),0.),2.4);
+  vec3 c=body*(.16+1.45*wrap)+bright*through*.42;
+  float f=.04+.7*pow(1.-max(n.z,0.),4.5);
+  return c+studio(reflect(vec3(0,0,-1),n))*f*gloss+vec3(1.,.97,.92)*pow(max(dot(reflect(vec3(0,0,-1),n),l),0.),220.)*1.5*gloss;}
 vec3 toneMap(vec3 c){c=c*(1.+c*.12)/(1.+c*.62);return pow(clamp(c,0.,1.),vec3(1./2.2));}
 `;

@@ -4,7 +4,7 @@ import { createTextRaster } from '../../render/textRaster.js';
 import { sourceTimeAt } from '../../core/timelineMath.js';
 import { pictureIdAt } from '../../core/flipbook.js';
 import { grabFrame } from '../../media/frameGrab.js';
-import { paintedCard } from '../../render/paintedCards.js';
+import { paintCard } from '../../render/paintedCards.js';
 import { stillAt } from '../../render/itemStills.js';
 import { el } from '../elementBuilder.js';
 
@@ -22,7 +22,6 @@ function squareCanvas(background) {
 }
 
 async function sharpPicture({ media, store }, item, localT) {
-  if (item.kind === 'card') return paintedCard(item.card, 1).canvas;
   if (item.kind === 'image') {
     const id = pictureIdAt(item, localT);
     await media.picturesReady([id]);
@@ -40,6 +39,7 @@ function fillSquare(context, picture, { x, width, height }) {
 
 export async function stillOf(app, item, localT) {
   const { canvas, context } = squareCanvas(item.kind === 'text');
+  if (item.kind === 'card') return paintCard(canvas, item.card);
   if (item.kind === 'text') {
     await loadFont(item.style.font, item.text);
     const raster = createTextRaster();

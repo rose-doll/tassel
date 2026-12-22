@@ -2,11 +2,13 @@ import { APP } from '../config/appConfig.js';
 import { DEFAULT_CARD } from '../config/colourCards.js';
 import { createPages, flipbookLength, inDrawingOrder } from '../core/flipbook.js';
 import { footageWindow, freezeAt, isBackwards, playBackwards, playForwards, replaceMedia } from '../core/footageEdits.js';
+import { keepUsualFraming } from '../core/framingUpkeep.js';
 import { isSeeThrough, putBehind } from '../core/laneMoves.js';
 import { createCard, createClip, createLayer } from '../core/projectModel.js';
 import * as edits from '../core/projectEdits.js';
 import { findItem, mainEnd, projectDuration, sourceTimeAt, startOf } from '../core/timelineMath.js';
 import { grabFrame } from '../media/frameGrab.js';
+import { pictureFile } from '../media/pictureFile.js';
 import { reverseVideo } from '../media/videoReverser.js';
 import { openCropDialog } from './cropDialog.js';
 import { ACCEPT, pickFiles } from './filePicker.js';
@@ -25,7 +27,8 @@ export function createClipActions(app, { insertIndex, bringIn }) {
       return await job();
     } catch (error) {
       console.error(error);
-      notices.problem(error.name === 'QuotaExceededError' ? 'This device is out of space.' : 'That did not work with this video. Please try again.');
+      notices.problem(error.name === 'QuotaExceededError' ? 'This device is out of space.'
+        : error.name === 'ImportProblem' ? error.message : 'That did not work with this video. Please try again.');
       return null;
     } finally {
       notices.busy(null);
@@ -37,7 +40,7 @@ export function createClipActions(app, { insertIndex, bringIn }) {
       const files = inDrawingOrder(await pickFiles(ACCEPT.pictures));
       const start = player.time;
       const drawings = [];
-      await bringIn(files, (details) => drawings.push(details), { asPage: true });
+      const allAdded = await bringIn(files, (details) => drawings.push(details), { asPage: true });
       if (!drawings.length) return;
       const pages = createPages(drawings.map(({ id }) => id));
       const paged = { pages, duration: flipbookLength(pages) };
@@ -52,7 +55,7 @@ export function createClipActions(app, { insertIndex, bringIn }) {
       session.select(item.id);
       player.seek(startOf(store.project, item.id));
       session.openPanel('flipbook');
-      if (drawings.length === 1) notices.say('That is one drawing. Tap "Add drawings" to add the rest.');
+      if (drawings.length === 1 && allAdded) notices.say('That is one drawing. Tap "Add drawings" to add the rest.');
     },
     addCard() {
       const { clips } = store.project;
@@ -75,7 +78,7 @@ export function createClipActions(app, { insertIndex, bringIn }) {
       const { item } = chosen();
       const files = await pickFiles(ACCEPT.visuals, false);
       await bringIn(files, (details) => {
-        store.apply((project) => replaceMedia(project, item.id, details));
+        store.apply((project) => keepUsualFraming(project, replaceMedia(project, item.id, details)));
         if (findItem(store.project, item.id).item.duration < item.duration - 0.05) notices.say('The new video is shorter, so this clip is shorter now.');
       });
     },
@@ -87,7 +90,7 @@ export function createClipActions(app, { insertIndex, bringIn }) {
       const original = store.project.media[item.mediaId];
       const details = await working('Freezing that moment', async () => {
         const canvas = await grabFrame(media.blobOf(item.mediaId), sourceTimeAt(item, t - from, original.duration));
-        const blob = await new Promise((resolve) => { canvas.toBlob(resolve, 'image/jpeg', 0.95); });
+        const blob = await pictureFile(canvas, original.name, 'image/jpeg', 0.95);
         return media.add(new File([blob], `${original.name} still.jpg`, { type: 'image/jpeg' }));
       });
       if (!details) return;

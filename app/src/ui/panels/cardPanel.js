@@ -1,5 +1,5 @@
 import { CARD_COLOURS, CARD_STYLES } from '../../config/colourCards.js';
-import { paintedCard } from '../../render/paintedCards.js';
+import { paintCard } from '../../render/paintedCards.js';
 import { chips } from '../controls.js';
 import { el } from '../elementBuilder.js';
 import { assemblePanel, itemContext } from './panelContext.js';
@@ -22,7 +22,7 @@ export function createCardPanel(app) {
     const { colour, second } = card();
     if (!colour || painted === colour + second) return;
     painted = colour + second;
-    samples.forEach(({ id, canvas }) => Object.assign(canvas.getContext('2d'), { imageSmoothingQuality: 'high' }).drawImage(paintedCard({ style: id, colour, second }, 1).canvas, 0, 0, canvas.width, canvas.height));
+    samples.forEach(({ id, canvas }) => paintCard(canvas, { style: id, colour, second }));
   } };
   const main = swatchRow({ label: 'Colour', colours: CARD_COLOURS, read: () => card().colour, done, step: 'card-colour', write: (colour, step) => recolour({ colour }, step) });
   const second = swatchRow({ label: 'Second', colours: CARD_COLOURS, read: () => card().second, done, step: 'card-second', write: (colour, step) => recolour({ second: colour }, step) });

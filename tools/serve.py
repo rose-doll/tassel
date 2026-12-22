@@ -16,7 +16,11 @@ class FreshHandler(http.server.SimpleHTTPRequestHandler):
         super().end_headers()
 
 
+class RoomyServer(http.server.ThreadingHTTPServer):
+    request_queue_size = 256
+
+
 if __name__ == "__main__":
     port = int(sys.argv[1]) if len(sys.argv) > 1 else 5178
     handler = partial(FreshHandler, directory=str(APP_FOLDER))
-    http.server.ThreadingHTTPServer(("127.0.0.1", port), handler).serve_forever()
+    RoomyServer(("127.0.0.1", port), handler).serve_forever()

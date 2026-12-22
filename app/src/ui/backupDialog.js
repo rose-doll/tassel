@@ -47,7 +47,8 @@ export async function openRestore({ notices, preferences }) {
   let added = false;
   try {
     const { names, leftOut, isFull } = await restore(file, (at, total) => notices.busy(total > 1 ? `Bringing back ${at} of ${total}` : 'Bringing back your edit'),
-      (choices) => { added = bringBackChoices(preferences, choices); });
+      (choices) => { added = bringBackChoices(preferences, choices); },
+      () => notices.busy('Waiting for another window to finish opening a backup'));
     const also = added ? ' Your favourites and saved looks were added too.' : '';
     const back = names.length > 1 ? `${names.length} edits are back.` : `"${names[0]}" is back.`;
     if (leftOut.length) notices.problem(`${back} ${isFull ? 'Not enough space on this device for' : 'Could not be opened'}: ${leftOut.join(', ')}.`);

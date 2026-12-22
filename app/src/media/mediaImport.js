@@ -3,8 +3,11 @@ import { SOUND } from '../config/soundSettings.js';
 import { newId } from '../core/projectModel.js';
 import { detectBeats, loudnessPeaks } from '../core/beatDetection.js';
 import { extractAudio, soundLength } from './audioExtraction.js';
+import { isCutShort } from './fileCompleteness.js';
 import { ImportProblem } from './importProblem.js';
-import { decodeSound } from './soundDecoding.js';
+import { pictureFile } from './pictureFile.js';
+import { canBeSaved } from './savingCheck.js';
+import { decodeSound, endsEarly } from './soundDecoding.js';
 
 const LOAD_LIMIT_MS = 90000;
 
@@ -22,8 +25,6 @@ const waitFor = (target, event) => new Promise((resolve, reject) => {
   target.addEventListener('error', onError);
 });
 
-const toBlob = (canvas, type) => new Promise((resolve) => { canvas.toBlob(resolve, type, 0.92); });
-
 const SOLID = 250;
 const hasSeeThroughParts = (canvas) =>
   canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data.some((value, i) => i % 4 === 3 && value < SOLID);
@@ -39,7 +40,7 @@ async function importImage(file, { asPage }) {
     canvas.width = Math.round(image.naturalWidth * shrink);
     canvas.height = Math.round(image.naturalHeight * shrink);
     canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
-    const blob = await toBlob(canvas, /jpe?g|hei[cf]/i.test(file.type) ? 'image/jpeg' : 'image/png');
+    const blob = await pictureFile(canvas, file.name, /jpe?g|hei[cf]/i.test(file.type) ? 'image/jpeg' : 'image/png', 0.92);
     const details = { kind: 'image', width: canvas.width, height: canvas.height, duration: APP.defaultStillSeconds, madeAt: file.lastModified };
     const small = document.createElement('canvas');
     small.height = APP.thumbHeight;
@@ -78,6 +79,9 @@ async function importVideo(file) {
     video.load();
     await ready;
     if (!Number.isFinite(video.duration) || !video.videoWidth) throw new Error('This video could not be read');
+    if (!(await canBeSaved(file, { width: video.videoWidth, height: video.videoHeight }))) {
+      throw new ImportProblem(`"${file.name}" was not added. It plays on this device but cannot be exported. Record the screen while it plays, or save it again as an MP4 in another app, then add that.`);
+    }
     const strip = await filmStrip(video);
     const { blob: audioBlob, unreadable } = await extractAudio(file);
     const details = {
@@ -105,13 +109,14 @@ export async function beatsOf(audioBlob) {
 async function importSound(file) {
   const audioBlob = file.type.startsWith('video/') ? (await extractAudio(file)).blob : file;
   if (!audioBlob) throw new ImportProblem(`"${file.name}" has no sound in it.`);
-  if (await soundLength(audioBlob) > SOUND.longestSongSeconds) {
+  const fullSeconds = await soundLength(audioBlob);
+  if (fullSeconds > SOUND.longestSongSeconds) {
     throw new ImportProblem(`Songs can be up to ${SOUND.longestSongSeconds / 60} minutes long.`);
   }
   const buffer = await decodeSound(audioBlob);
   const samples = buffer.getChannelData(0);
   const details = {
-    kind: 'audio', duration: buffer.duration, hasAudio: true,
+    kind: 'audio', duration: buffer.duration, hasAudio: true, soundIsPartial: endsEarly(buffer.duration, fullSeconds),
     beats: detectBeats(samples, buffer.sampleRate),
     peaks: loudnessPeaks(samples, buffer.sampleRate, APP.peaksPerSecond),
   };
@@ -131,6 +136,9 @@ function checkPlace(file, asSound) {
 export async function importMedia(file, { asSound = false, asPage = false } = {}) {
   checkPlace(file, asSound);
   if (asPage && !looksLikeImage(file)) throw new ImportProblem(`"${file.name}" is not a picture. Add it with Clips or Layer.`);
+  if (!looksLikeImage(file) && await isCutShort(file)) {
+    throw new ImportProblem(`"${file.name}" is incomplete, so it was not added. Download or save it again, then add that.`);
+  }
   const read = asSound ? importSound : looksLikeImage(file) ? importImage : importVideo;
   const { details, ...heavy } = await read(file, { asPage });
   const id = newId();

@@ -1,6 +1,6 @@
-import { CanvasSink } from 'mediabunny';
-import { openFootage } from '../media/footageTrack.js';
 import { sceneAt, sceneEntries, sourceTimeAt } from '../core/timelineMath.js';
+import { openFrames } from '../media/footageTrack.js';
+import { ExportInterrupted } from './exportInterrupted.js';
 
 function timesPerItem(project, frameCount, fps) {
   const plan = new Map();
@@ -14,30 +14,41 @@ function timesPerItem(project, frameCount, fps) {
   return plan;
 }
 
-async function openReader({ item, times }, project, media, longSide) {
-  const blob = media.blobOf(item.mediaId);
-  if (!blob) return null;
-  const { input, track } = await openFootage(blob).catch((cause) => {
-    throw new Error(`This device cannot read "${project.media[item.mediaId].name}" for saving.`, { cause });
-  });
-  const first = await track.getFirstTimestamp();
-  const { width, height } = project.media[item.mediaId];
-  const shrink = Math.min(1, longSide / Math.max(width, height));
-  const sink = new CanvasSink(track, { width: Math.round(width * shrink), height: Math.round(height * shrink), fit: 'fill', poolSize: 3 });
-  return { input, frames: sink.canvasesAtTimestamps(times.map((t) => Math.max(t, first))) };
-}
-
 export function createFrameDecoder({ project, media, frameCount, fps, longSide }) {
   const plan = timesPerItem(project, frameCount, fps);
   const readers = new Map();
   const current = new Map();
+  const asked = new Map();
+  let over = false;
 
   async function close(id) {
     const reader = readers.get(id);
     readers.delete(id);
     current.delete(id);
-    await reader?.frames.return?.();
-    reader?.input.dispose?.();
+    await reader?.close();
+  }
+
+  async function readerOf({ id, mediaId }) {
+    if (!readers.has(id)) {
+      const blob = media.blobOf(mediaId);
+      const reader = blob && await openFrames(blob, plan.get(id).times, project.media[mediaId], longSide);
+      if (over) { await reader?.close(); return null; }
+      readers.set(id, reader);
+    }
+    return readers.get(id);
+  }
+
+  async function moveOn(item) {
+    try {
+      const reader = await readerOf(item);
+      const canvas = await reader?.next();
+      if (canvas) current.set(item.id, canvas);
+      asked.set(item.id, (asked.get(item.id) ?? 0) + 1);
+      if (reader && !over && !current.has(item.id) && asked.get(item.id) === plan.get(item.id).times.length) throw new Error('No picture came out of the clip');
+    } catch (cause) {
+      const message = `This device cannot read "${project.media[item.mediaId].name}" for saving. Replace that clip or take it out, then export again.`;
+      throw current.has(item.id) ? new ExportInterrupted(message, { cause }) : new Error(message, { cause });
+    }
   }
 
   return {
@@ -45,16 +56,15 @@ export function createFrameDecoder({ project, media, frameCount, fps, longSide }
       const visible = sceneEntries(sceneAt(project, t)).filter(({ item }) => item.kind === 'video');
       const ids = new Set(visible.map(({ item }) => item.id));
       await Promise.all([...readers.keys()].filter((id) => !ids.has(id)).map(close));
-      await Promise.all(visible.map(async ({ item }) => {
-        if (!readers.has(item.id)) readers.set(item.id, await openReader(plan.get(item.id), project, media, longSide));
-        const step = await readers.get(item.id)?.frames.next();
-        if (step?.value) current.set(item.id, step.value.canvas);
-      }));
+      await Promise.all(visible.map(({ item }) => moveOn(item)));
     },
     frameOf(item) {
       const canvas = current.get(item.id);
       return canvas ? { source: canvas, width: canvas.width, height: canvas.height } : null;
     },
-    destroy: () => Promise.all([...readers.keys()].map(close)),
+    destroy() {
+      over = true;
+      return Promise.all([...readers.keys()].map(close));
+    },
   };
 }

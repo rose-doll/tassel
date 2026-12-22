@@ -3,7 +3,7 @@ import { ALL_FORMATS, BlobSource, BufferTarget, Conversion, Input, Mp4OutputForm
 export async function soundLength(file) {
   const input = new Input({ source: new BlobSource(file), formats: ALL_FORMATS });
   try {
-    return await input.computeDuration();
+    return await (await input.getPrimaryAudioTrack())?.computeDuration() ?? 0;
   } catch {
     return 0;
   } finally {

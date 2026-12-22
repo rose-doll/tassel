@@ -318,14 +318,6 @@ test('sliding a keyframe keeps the order and stays in the clip', () => {
   same(times(keys.moveKeysAt(item, 1, 9).item, 'scale'), [0, 2.97, 3]);
   same(times(keys.moveKeysAt(item, 3, 9).item, 'scale'), [0, 1, 4]);
 });
-test('files no saved edit lists are freed, listed ones stay', async () => {
-  const stamp = crypto.randomUUID(); const p = { ...sample(1), id: `test-${stamp}`, media: { [`keep-${stamp}`]: {} } };
-  await projectDatabase.saveProject(p);
-  for (const id of [`keep-${stamp}`, `lost-${stamp}`]) await projectDatabase.saveMedia({ id });
-  await projectDatabase.deleteUnlistedMedia();
-  same([Boolean(await projectDatabase.loadMedia(`keep-${stamp}`)), Boolean(await projectDatabase.loadMedia(`lost-${stamp}`))], [true, false]);
-  await projectDatabase.deleteProject(p);
-});
 test('put all text in this place never copies a shrunk or off-screen moment', () => {
   const place = (keys) => {
     const base = { ...model.createText('Hi', 0), duration: 3 };
@@ -349,7 +341,8 @@ test('beats can be added, removed, tapped, halved and doubled', () => {
 });
 test('a backup brings back an edit with its files, and never replaces one', async () => {
   const id = `test-${crypto.randomUUID()}`;
-  const original = { ...model.createProject('Kept', '9:16'), id, media: { [id]: { id, name: 'clip' } } };
+  const name = `Kept ${id.slice(5, 13)}`;
+  const original = { ...model.createProject(name, '9:16'), id, media: { [id]: { id, name: 'clip' } } };
   await projectDatabase.saveMedia({ id, blob: new Blob(['film'], { type: 'video/mp4' }), audioBlob: new Blob(['sound!'], { type: 'audio/mp4' }), strip: { url: 'data:image/png;base64,AA', count: 2 } });
   await projectDatabase.saveProject(original);
   const { file, missing } = await backUp([id]);
@@ -357,13 +350,13 @@ test('a backup brings back an edit with its files, and never replaces one', asyn
   same([missing, await projectDatabase.loadMedia(id)], [[], undefined]);
   await restore(file);
   const record = await projectDatabase.loadMedia(id);
-  same([(await projectDatabase.loadProject(id)).name, await record.blob.text(), await record.audioBlob.text(), record.strip.count], ['Kept', 'film', 'sound!', 2]);
+  same([(await projectDatabase.loadProject(id)).name, await record.blob.text(), await record.audioBlob.text(), record.strip.count], [name, 'film', 'sound!', 2]);
   const { names: [again] } = await restore(file);
-  same(again, 'Kept copy');
+  same(again, `${name} copy`);
   const cut = await restore(file.slice(0, file.size - 2)).catch((error) => error.name);
   const other = await restore(new Blob(['hello there, not a backup'])).catch((error) => error.name);
   same([cut, other], ['BackupProblem', 'BackupProblem']);
-  for (const project of await projectDatabase.listProjects()) if (project.media[id]) await projectDatabase.deleteProject(project);
+  for (const project of await projectDatabase.listProjects()) if (project.media?.[id]) await projectDatabase.deleteProject(project);
 });
 test('keyframes copy and paste onto another moment', () => {
   const key = (t, v) => ({ t, v, ease: [0, 0, 1, 1] });
@@ -392,4 +385,4 @@ test('a duplicate is separate, well named, and keeps its files when the other go
   await projectDatabase.deleteProject(copy);
   same(Boolean(await projectDatabase.loadMedia(`both-${stamp}`)), false);
 });
-await report();
+report();

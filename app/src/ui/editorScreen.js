@@ -30,32 +30,43 @@ const RETURN_CHECK_MS = 1500;
 
 const PROBLEMS = {
   sound: 'The sound did not start. Tap play again.',
+  drawing: 'This part could not be drawn. Undo your last change, or close Tassel and open it again.',
+  font: 'A font could not be loaded, so some text shows in another font. Check your connection, then open Tassel again.',
   video: 'Low Power Mode can make the preview jumpy. Your finished video will still be smooth.',
 };
 
 const isUntouched = ({ project, canUndo, canRedo }) => /^Edit \d+$/.test(project.name) && !canUndo && !canRedo && !project.lyrics.draft
   && !project.clips.length && !project.layers.length && !project.songs.length && !project.cover;
 
-export async function createEditorScreen({ project, notices, preferences, sounds, onLeave }) {
+export async function createEditorScreen(options) {
   const media = createMediaLibrary();
+  try {
+    return await buildEditor(media, options);
+  } catch (error) {
+    media.destroy();
+    throw error;
+  }
+}
+
+async function buildEditor(media, { project, notices, preferences, sounds, onLeave }) {
   const missing = await media.open(project);
   await Promise.all(Object.keys(project.media).filter((id) => isOwnFont(id) && media.blobOf(id)).map((id) => openOwnFont(id, media.blobOf(id)).catch(() => {})));
   await readyTransitions(project).catch((error) => console.warn('Some transitions are not ready', error));
   const store = createProjectStore(project);
-  const session = createEditorSession();
+  const hasPicture = () => store.project.clips.length + store.project.layers.length > 0;
+  const autosave = createAutosave(store, () => (hasPicture() && !player.playing ? player.snapshot(COVER_HEIGHT) : null));
+  const session = createEditorSession({ zoom: preferences.values.timelineZoom });
   const canvas = el('canvas', { 'aria-label': 'Video preview' });
   let player = null;
   const stage = createPreviewStage(canvas, { store, sounds, session, getPlayer: () => player });
   const told = new Set();
   player = createPlayer({ canvas, store, media, onProblem(kind) {
-    if (kind === 'video' && told.has(kind)) return;
+    if (kind !== 'sound' && told.has(kind)) return;
     told.add(kind);
     notices.say(PROBLEMS[kind]);
   } });
   const keyClipboard = createKeyClipboard();
   const app = { store, player, session, media, notices, preferences, sounds, keyClipboard };
-  const hasPicture = () => store.project.clips.length + store.project.layers.length > 0;
-  const autosave = createAutosave(store, () => (hasPicture() && !player.playing ? player.snapshot(COVER_HEIGHT) : null));
   const saveStatus = createSaveStatus(autosave, notices);
   const actions = createEditorActions(app);
   const timeline = createTimelineView(app, { onAdd: actions.addClips });
@@ -133,6 +144,7 @@ export async function createEditorScreen({ project, notices, preferences, sounds
     player.subscribe(refresh), store.subscribe(refresh), session.subscribe(refreshStar), watch.destroy, keyClipboard.destroy,
     () => document.removeEventListener('keydown', onKey),
     () => document.removeEventListener('visibilitychange', onVisibility),
+    () => preferences.set('timelineZoom', session.state.zoom),
     saveStatus.destroy, autosave.stop, timeline.destroy, panels.destroy, stage.destroy, player.destroy, store.destroy, session.destroy, media.destroy,
   ];
 
@@ -140,12 +152,13 @@ export async function createEditorScreen({ project, notices, preferences, sounds
   async function leave() {
     if (leaving) return;
     leaving = true;
-    try { await saveAndLeave(); } finally { leaving = false; }
+    node.inert = true;
+    try { await saveAndLeave(); } finally { leaving = false; node.inert = false; }
   }
   async function saveAndLeave() {
     player.pause();
     session.closePanel();
-    if (!(await autosave.save()) && !(await askBeforeLosing({
+    if (!(await autosave.saveFully()) && !(await askBeforeLosing({
       title: 'This edit is not saved', keep: 'Stay here', lose: 'Leave and lose changes',
       detail: 'This device may be full. Free some space, then tap "Not saved" to try again.',
     }))) return;
