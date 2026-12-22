@@ -1,6 +1,9 @@
 import { popularFirst } from '../src/core/optionSearch.js';
 import { createEffect, createProject, createText } from '../src/core/projectModel.js';
 import { upgradeProject } from '../src/core/projectUpgrade.js';
+import { bringBackChoices, choicesToBackUp } from '../src/state/choiceBackup.js';
+import { backUp, restore } from '../src/storage/editBackup.js';
+import { projectDatabase } from '../src/storage/projectDatabase.js';
 import { createSavedLooks } from '../src/state/savedLooks.js';
 import { same, test, report } from './testRunner.js';
 
@@ -22,5 +25,64 @@ test('an old edit keeps its renamed look', () => {
   const layer = { ...createText('a', 0), effects: [{ ...createEffect('bofu', 0.3) }] };
   const { project } = upgradeProject({ ...createProject('x', '9:16'), version: 3, layers: [layer] });
   same(project.layers[0].effects.map(({ type, amount }) => [type, amount]), [['greenDusk', 0.3]]);
+});
+const chosen = (looks, favourites) => {
+  const choices = createChoices();
+  choices.set('looks', looks);
+  choices.set('favourites', favourites);
+  return choices;
+};
+const lookOf = (number, type, amount) => ({ id: `look-${number}`, number, label: `My look ${number}`, effects: [{ type, amount, onBeat: false }] });
+test('opening a backup twice adds nothing twice', () => {
+  const saved = JSON.parse(JSON.stringify(choicesToBackUp(chosen([lookOf(2, 'glow', 0.4), lookOf(1, 'rain', 0.5)], { effects: ['look-2', 'shake'], fonts: ['anton'] }))));
+  const phone = chosen([], {});
+  same([bringBackChoices(phone, saved), bringBackChoices(phone, saved)], [true, false]);
+  same(choicesToBackUp(phone), { favourites: { effects: ['look-2', 'shake'], fonts: ['anton'] }, looks: saved.looks });
+});
+test('different looks with one number are both kept, and hearts follow the right one', () => {
+  const phone = chosen([lookOf(1, 'glow', 0.4)], { effects: ['shake', 'look-1'], transitions: ['fade'] });
+  bringBackChoices(phone, { looks: [lookOf(1, 'rain', 0.5), lookOf(2, 'glow', 0.4)], favourites: { effects: ['look-1', 'shake', 'petals', 'look-9'] } });
+  same(phone.values.looks.map(({ label, effects }) => [label, effects[0].type]), [['My look 1', 'glow'], ['My look 2', 'rain']]);
+  same(phone.values.favourites, { effects: ['shake', 'look-1', 'look-2', 'petals'], transitions: ['fade'] });
+});
+test('a damaged or missing list of choices changes nothing', () => {
+  const phone = chosen([lookOf(1, 'glow', 0.4)], { effects: ['shake'] });
+  const before = JSON.stringify(phone.values);
+  const odd = [undefined, null, {}, { looks: 'x', favourites: 5 }, { looks: [null, {}, { effects: [{ type: 'unknown' }] }], favourites: { effects: [null, 4, {}], other: ['a'] } }];
+  same([odd.map((saved) => bringBackChoices(phone, saved)), JSON.stringify(phone.values) === before], [[false, false, false, false, false], true]);
+});
+test('a favourite font of her own travels with a full backup, but not with a single edit', async () => {
+  const font = `font-test-${crypto.randomUUID()}`;
+  const project = { ...createProject('fonts', '9:16'), id: `test-${crypto.randomUUID()}` };
+  const choices = { favourites: { fonts: [font] }, looks: [] };
+  const made = [project];
+  try {
+    await projectDatabase.saveMedia({ id: font, name: 'Mine', blob: new Blob(['letters']), addedAt: 1 });
+    await projectDatabase.saveProject(project);
+    const [all, single] = await Promise.all([backUp([project.id], choices), backUp([project.id])]);
+    await projectDatabase.deleteMedia(font);
+    await projectDatabase.deleteProject(project);
+    const heard = [];
+    await restore(single.file, undefined, (saved) => heard.push(saved));
+    same([heard, await projectDatabase.loadMedia(font)], [[], undefined]);
+    await restore(all.file, undefined, (saved) => heard.push(saved));
+    const back = await projectDatabase.loadMedia(font);
+    same([heard, back.name, await back.blob.text()], [[choices], 'Mine', 'letters']);
+  } finally {
+    made.push(...(await projectDatabase.listProjects()).filter(({ name }) => name === 'fonts copy'));
+    await Promise.all(made.map(projectDatabase.deleteProject));
+    await projectDatabase.deleteMedia(font);
+  }
+});
+test('a heart stays on the look it was on when two looks are the same', () => {
+  const phone = chosen([lookOf(1, 'glow', 0.4), lookOf(2, 'glow', 0.4)], { effects: ['look-2'] });
+  same([bringBackChoices(phone, JSON.parse(JSON.stringify(choicesToBackUp(phone)))), phone.values.favourites], [false, { effects: ['look-2'] }]);
+});
+test('odd numbers and colours in a backup are made safe', () => {
+  const phone = chosen([], {});
+  const odd = { ...lookOf(1e308, 'duotone', 0.5), effects: [{ type: 'duotone', amount: 0.5, colour: ['#ffffff'] }] };
+  bringBackChoices(phone, { looks: [odd, lookOf(9007199254740992, 'rain', 0.5)] });
+  same(phone.values.looks.map(({ number, effects }) => [number, 'colour' in effects[0]]), [[1, false], [2, false]]);
+  same(createSavedLooks(phone).add([createEffect('glow', 0.5)]).number, 3);
 });
 report();

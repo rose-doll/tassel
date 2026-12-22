@@ -13,7 +13,7 @@ test('search finds names, moods and small spelling slips', () => {
   same([ids('gothic')[0], ids('horor').includes('creepy'), ids('typewritter').includes('typewriter'), ids('pixel game').includes('arcade'), ids('zzzz')], ['gothic', true, true, true, []]);
   same([lettersApart('neon', 'noen'), ids('').length === FONTS.length], [1, true]);
 });
-test('the quick row leads with favourites, then lately used, and always shows the current one', () => {
+test('the quick row leads with favourites, then recent ones, and always shows the current one', () => {
   const options = ['a', 'b', 'c', 'd', 'e'].map((id) => ({ id, label: id }));
   const row = (more) => quickOptions(options, { favourites: ['d'], recents: ['c', 'd', 'gone'], current: 'd', ...more }, 3).map(({ id }) => id).join('');
   same([row(), row({ current: 'e' })], ['dca', 'dce']);

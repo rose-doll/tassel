@@ -62,7 +62,7 @@ export function createClipActions(app, { insertIndex, bringIn }) {
         store.apply((project) => putBehind(project, here.id, card));
         session.select(card.id);
         session.openPanel('card');
-        notices.say('Your background is behind it now.');
+        notices.say('Background added.');
         return;
       }
       const item = clips.length ? card : { ...card, duration: Math.max(card.duration, projectDuration(store.project)) };
@@ -107,15 +107,15 @@ export function createClipActions(app, { insertIndex, bringIn }) {
       const window = footageWindow(item);
       if (window.to - window.from > LONGEST_REVERSE) { notices.problem(`Split off a shorter part first. Up to ${LONGEST_REVERSE} seconds can play backwards.`); return; }
       const original = store.project.media[item.mediaId];
-      const details = await working('Turning it around', async () => {
+      const details = await working('Reversing', async () => {
         const blob = await reverseVideo(media.blobOf(item.mediaId), { from: window.from, to: Math.min(window.to, original.duration) }, {
-          onProgress: (share) => notices.busy(`Turning it around, ${Math.round(share * 100)}%`),
+          onProgress: (share) => notices.busy(`Reversing, ${Math.round(share * 100)}%`),
         });
         return media.add(new File([blob], `${original.name}.mp4`, { type: 'video/mp4' }));
       });
       if (!details || !findItem(store.project, item.id)) return;
       store.apply((project) => playBackwards(project, item.id, { ...details, name: original.name, madeFrom: item.mediaId, window }));
-      notices.say(original.hasAudio && !item.muted ? 'Now it plays backwards, without its sound.' : 'Now it plays backwards.');
+      notices.say(original.hasAudio && !item.muted ? 'The clip now plays backwards, without sound.' : 'The clip now plays backwards.');
     },
     async crop() {
       const { item } = chosen();

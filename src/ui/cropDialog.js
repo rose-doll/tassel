@@ -5,6 +5,7 @@ import { sourceTimeAt } from '../core/timelineMath.js';
 import { WHOLE } from '../core/layerTransform.js';
 import { aspectRatio } from '../core/videoShape.js';
 import { grabFrame } from '../media/frameGrab.js';
+import { askBeforeLosing } from './choiceDialog.js';
 import { chips } from './controls.js';
 import { el } from './elementBuilder.js';
 import { openPictureDesk } from './pictureDesk.js';
@@ -30,6 +31,7 @@ export async function openCropDialog(app, item, localT) {
   const { store } = app;
   const { canvas, ratio } = await fullPicture(app, item, localT);
   let crop = asSeen(item.crop ?? WHOLE, item.flipped);
+  const before = JSON.stringify(crop);
   let shape = 'free';
   const ratioOf = () => (shape === 'free' ? null : aspectRatio(shape === 'video' ? store.project.aspect : shape));
 
@@ -65,6 +67,7 @@ export async function openCropDialog(app, item, localT) {
   place();
   openPictureDesk({
     title: 'Crop', picture, ratio, tools: [shapes.node, el('p', { className: 'hint' }, 'Drag a corner, or slide the box.'), whole],
+    mayLeave: async () => JSON.stringify(crop) === before || askBeforeLosing({ title: 'Stop cropping?', detail: 'The crop you made here will not be saved.', keep: 'Keep cropping', lose: 'Close without saving' }),
     onDone() {
       const kept = tidyCrop(asSeen(crop, item.flipped));
       if (JSON.stringify(kept) !== JSON.stringify(item.crop ?? null)) store.apply((project) => updateItem(project, item.id, (it) => ({ ...it, crop: kept })));

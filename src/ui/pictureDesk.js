@@ -1,4 +1,5 @@
 import { iconButton } from './controls.js';
+import { showDialog } from './dialogStack.js';
 import { el } from './elementBuilder.js';
 import { closeSoftly } from './motion.js';
 
@@ -97,8 +98,7 @@ export function openPictureDesk({ title, picture, ratio, tools, onFinger = null,
   const room = new ResizeObserver(fit);
   dialog.addEventListener('cancel', (event) => { event.preventDefault(); leave(); });
   dialog.addEventListener('close', () => { room.disconnect(); dialog.remove(); onClosed(); });
-  document.body.append(dialog);
-  dialog.showModal();
+  showDialog(dialog);
   document.activeElement?.blur();
   fit();
   room.observe(table);

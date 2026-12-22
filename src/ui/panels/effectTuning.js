@@ -28,7 +28,7 @@ export function createEffectTuning({ effectOf, tune, remove, done, moment }) {
       const span = effectOf(type)?.span;
       button.setAttribute('aria-pressed', String(Boolean(span)));
       [said, ...ends].forEach((node) => { node.hidden = !span; });
-      if (span) said.textContent = `${Math.max(0, span[0]).toFixed(1)}–${seconds(Math.min(span[1], moment().duration))}`;
+      if (span) said.textContent = `${Math.max(0, span[0]).toFixed(1)} to ${seconds(Math.min(span[1], moment().duration))}`;
     } };
   }
 
@@ -38,7 +38,7 @@ export function createEffectTuning({ effectOf, tune, remove, done, moment }) {
     const swatch = colour && anyColour({ label: `${label} colour`, preset: () => false, done, read: () => effectOf(type)?.colour ?? colour, write: (v) => tune(type, { colour: v }, `effect-colour-${type}`) });
     const part = partFor(type, label);
     const line = { node: el('div', { className: 'tuning-line' }, amount.node, swatch?.node ?? null, iconButton('close', `Take off ${label}`, () => remove(type))), refresh() { amount.refresh(); swatch?.refresh(); } };
-    const around = edges ? [{ node: el('p', { className: 'hint' }, 'This shows around drawings, text and cut-out pictures. A whole picture has no edge to follow.'), refresh() {} }] : [];
+    const around = edges ? [{ node: el('p', { className: 'hint' }, 'This shows around drawings, text and cut-out pictures. It does not show on a full picture.'), refresh() {} }] : [];
     if (!hasBeats || !(onBeatGroup(type) || effectOf(type).onBeat)) return [line, ...around, part];
     return [line, ...around, part, toggle({ label: `${label} hits on the beat`, read: () => effectOf(type)?.onBeat, write: (v) => tune(type, { onBeat: v }) })];
   }

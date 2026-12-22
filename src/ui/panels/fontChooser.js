@@ -50,7 +50,7 @@ export function createFontChooser(app, { id, item }) {
       await reload();
       favourites.used(record.id);
       await choose(record.id);
-      notices.say(`"${record.name}" added. Check its page allows the way you want to use it.`);
+      notices.say(`"${record.name}" added. Check that its licence allows how you want to use it.`);
     } catch (error) {
       console.warn(error);
       notices.problem(error.name === 'QuotaExceededError' ? 'This device is out of space.' : 'That file is not a font this device can read. Its name should end in .ttf, .otf or .woff2.');
@@ -60,7 +60,7 @@ export function createFontChooser(app, { id, item }) {
   async function removeOwn({ id: font, label }) {
     const isUsed = ({ layers }) => layers.some((layer) => layer.style?.font === font);
     if (isUsed(store.project)) { notices.problem(`"${label}" is used in this edit.`); return; }
-    if (store.couldShow(isUsed)) { notices.problem(`Undo or Redo could still need "${label}". Leave this edit and open it again, then delete it.`); return; }
+    if (store.couldShow(isUsed)) { notices.problem(`"${label}" is still needed for Undo. Close this edit, open it again, then delete the font.`); return; }
     const using = await fontShelf.remove(font);
     if (using.length) { notices.problem(`"${label}" is still used in ${using.join(', ')}.`); return; }
     favourites.forget(font);

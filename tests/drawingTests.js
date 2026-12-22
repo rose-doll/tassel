@@ -1,4 +1,4 @@
-import { createPages, flipbookLength, holdPage, inDrawingOrder, movePage, pageIndexAt, pictureIdAt, removePage, setPagePlay, setPageRate, showsAllPages, withPages } from '../src/core/flipbook.js';
+import { createPages, flipbookLength, holdPage, inDrawingOrder, isPlayingOn, movePage, pageIndexAt, pictureIdAt, removePage, setPagePlay, setPageRate, showsAllPages, withPages } from '../src/core/flipbook.js';
 import { changeFlipbook } from '../src/core/flipbookEdits.js';
 import { projectDuration, sourceTimeAt } from '../src/core/timelineMath.js';
 import { cropToRatio, dragCorner, slideCrop, tidyCrop } from '../src/core/cropShape.js';
@@ -205,6 +205,40 @@ test('words over the end of a drawing never play over nothing', () => {
     near(projectDuration(next), next.clips[0].duration, 0.011);
     same(next.layers.every((layer) => layer.duration > 0.49), true);
   }
+});
+test('lines over a drawing never move or overlap when it plays faster', () => {
+  const { start, ...drawing } = { ...setPageRate(book(12), 2), transition: null };
+  const lines = [0, 2, 4].map((t) => ({ ...createText(String(t), t), duration: 2 }));
+  const project = { ...withLayers(...lines), clips: [drawing] };
+  const spans = (version) => version.layers.map((layer) => [layer.start, layer.duration]);
+  const at = (from, rate) => changeFlipbook(from, drawing.id, (it) => setPageRate(it, rate));
+  for (const rate of [3, 4, 12, 30]) {
+    const fast = at(project, rate);
+    same([spans(fast), isPlayingOn(fast.clips[0])], [spans(project), true]);
+    near(projectDuration(fast), 6);
+    const back = at(fast, 2);
+    same(spans(back), spans(project));
+    near(back.clips[0].duration, 6);
+    same(isPlayingOn(back.clips[0]), false);
+  }
+  const freed = { ...at(project, 4), layers: [] };
+  near(at(freed, 3).clips[0].duration, 4);
+  const early = { ...project, layers: lines.slice(0, 2) };
+  near(at(early, 3).clips[0].duration, 4);
+  same(spans(at(early, 4)), spans(early));
+});
+test('words that began before a drawing still end with it', () => {
+  const { start, ...drawing } = { ...setPageRate(book(12), 2), transition: null };
+  const before = { ...createClip(picture('p1')), duration: 3, transition: null };
+  const words = { ...createText('all along', 1), duration: 8 };
+  const early = { ...createText('nearly', 1), duration: 5.5 };
+  const at = (project, rate) => changeFlipbook(project, drawing.id, (it) => setPageRate(it, rate));
+  const project = { ...withLayers(words), clips: [before, drawing] };
+  const fast = at(project, 4);
+  same([projectDuration(fast), fast.layers[0].duration], [6, 5]);
+  near(at(fast, 2).layers[0].duration, 8);
+  const held = at({ ...project, layers: [early] }, 4);
+  same([projectDuration(held), held.layers[0].duration], [9, 5.5]);
 });
 test('a slowed drawing over a longer clip goes back to its own length', () => {
   const project = { ...withLayers(book(24)), clips: [{ ...createClip(picture('p1')), duration: 10 }] };

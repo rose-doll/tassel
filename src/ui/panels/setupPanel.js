@@ -14,7 +14,7 @@ export function createSetupPanel({ store, session, preferences }) {
   return {
     node: panelFrame({ title: 'Size and sounds', onClose: session.closePanel, body: [
       el('h3', {}, 'Video size'), shapes.node, tapSounds.node,
-      el('p', { className: 'hint' }, 'Tap sounds are only for you. They are never in your saved video.'),
+      el('p', { className: 'hint' }, 'Tap sounds are not included in your saved video.'),
     ] }),
     refresh: shapes.refresh, destroy: unsubscribe,
   };

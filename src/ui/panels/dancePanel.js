@@ -24,7 +24,7 @@ export function createDancePanel(app) {
   const tuning = el('div', { className: 'stack' }, every.node, strength.node);
   const everywhere = el('button', { type: 'button', className: 'soft-button', onClick() {
     store.apply((project) => shareTextDance(project, id));
-    app.notices.say('All your text dances like this now.');
+    app.notices.say('All your text now uses this dance.');
   } }, 'Use on all text');
   const hint = el('p', { className: 'hint' });
 
@@ -37,7 +37,7 @@ export function createDancePanel(app) {
     every.refresh();
     strength.refresh();
     hint.textContent = beatTimes(store.project).length ? 'Follows the gold dots on your song, even if you slide it.'
-      : 'There are no beats yet, so this keeps a steady one. Add a song and it will dance to that.';
+      : 'There are no beats yet, so this uses a steady beat. Add a song to use its beats.';
   }
   refresh();
   return {

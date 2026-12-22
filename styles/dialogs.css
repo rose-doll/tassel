@@ -4,9 +4,10 @@
 .save-dialog[open]::backdrop { animation: dim 0.2s linear; }
 .save-dialog.leaving::backdrop { animation: dim 0.17s linear reverse forwards; }
 .save-body > * { animation: appear 0.24s linear; }
-.save-body { display: flex; flex-direction: column; gap: 12px; padding: 22px 20px 20px; }
+.save-body { --room: 12px; display: flex; flex-direction: column; gap: var(--room); padding: 22px 20px 20px; }
 .save-dialog { scrollbar-width: thin; scrollbar-color: var(--edge) transparent; }
-.save-body > .main-button { position: sticky; bottom: 14px; z-index: 1; flex: none; box-shadow: 0 0 0 14px var(--panel); }
+.save-body > .main-button { position: sticky; bottom: calc(var(--room) - 1px); z-index: 1; flex: none; box-shadow: 0 0 0 calc(var(--room) - 1px) var(--panel); }
+.question > .main-button { position: static; box-shadow: none; }
 .save-body h2 { font-size: 23px; }
 .save-body header { display: flex; align-items: center; justify-content: space-between; margin: -8px -10px 0 0; }
 .save-body > .eyepatch { width: 220px; margin: -6px auto; }
@@ -25,7 +26,7 @@
 .result-badge svg { width: 32px; height: 32px; }
 .result-face.playing .result-badge { opacity: 0; transform: scale(0.8); }
 
-.menu .save-body { gap: 4px; }
+.menu .save-body { --room: 4px; }
 .menu header { align-items: end; margin-bottom: 8px; }
 .rename { flex: 1; min-width: 0; }
 .rename small { color: var(--muted); font-size: 13px; }
@@ -98,6 +99,6 @@
   .option-buttons .soft-button { min-width: 44px; padding: 0 10px; font-size: 13px; }
   .option-sheet > .option-body { grid-area: 3 / 1 / 4 / 4; align-self: stretch; margin-right: 0; }
   .save-dialog { max-height: 96dvh; }
-  .save-body { padding-top: 16px; gap: 8px; }
+  .save-body { --room: 8px; padding-top: 16px; }
   .result-face video { max-height: 38dvh; }
 }

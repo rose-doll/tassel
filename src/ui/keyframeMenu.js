@@ -5,12 +5,12 @@ import { updateItem } from '../core/projectEdits.js';
 import { findItem, startOf } from '../core/timelineMath.js';
 import { openMenu } from './menuDialog.js';
 
-const STAR_WITHIN = 'This move repeats, so the star went into the part that repeats.';
-const STAR_ELSEWHERE = 'This moment of the repeat already has a star. Tap that star on the bar to change or remove it.';
-const STAR_BESIDE = 'Star added. The part that repeats stays the same. Slide its last star on the bar to make it longer.';
+const STAR_WITHIN = 'This move repeats, so the star was added to the repeating part.';
+const STAR_ELSEWHERE = 'The repeating part already has a star at this moment. Tap it in the first repeat to change or remove it.';
+const STAR_BESIDE = 'Star added. The repeating part did not change. To make it longer, slide its last star on the bar.';
 const PASTED = 'Keyframes pasted at the red line.';
-const PASTED_WITHIN = 'This move repeats, so the keyframes went into the part that repeats.';
-const PASTED_LONGER = 'Keyframes pasted. The part that repeats is longer now, so they all fit.';
+const PASTED_WITHIN = 'This move repeats, so the keyframes were added to the repeating part.';
+const PASTED_LONGER = 'Keyframes pasted. The repeating part is now longer to fit them.';
 const SAME_MOMENT = 1 / 60;
 const COPIED = 'Copied. Move the red line, then tap Paste.';
 

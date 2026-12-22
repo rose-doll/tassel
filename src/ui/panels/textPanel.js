@@ -67,7 +67,7 @@ export function createTextPanel(app) {
   let tab = 'font';
   const pages = {
     font: el('div', {}, fonts.node, size.node, everywhere), colour: el('div', {}, colour.node, picker.node, decoration.node, accent.node),
-    letters: el('div', {}, el('h3', {}, 'How the letters arrive'), motion.node, el('h3', {}, 'How they leave'), exit.node),
+    letters: el('div', {}, el('h3', {}, 'How the letters appear'), motion.node, el('h3', {}, 'How they disappear'), exit.node),
   };
   const tabs = chips({ options: TABS, read: () => tab, choose: (id) => { tab = id; refresh(); }, className: 'tabs' });
   refresh();

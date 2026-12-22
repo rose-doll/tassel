@@ -358,7 +358,7 @@ test('a backup brings back an edit with its files, and never replaces one', asyn
   await restore(file);
   const record = await projectDatabase.loadMedia(id);
   same([(await projectDatabase.loadProject(id)).name, await record.blob.text(), await record.audioBlob.text(), record.strip.count], ['Kept', 'film', 'sound!', 2]);
-  const [again] = await restore(file);
+  const { names: [again] } = await restore(file);
   same(again, 'Kept copy');
   const cut = await restore(file.slice(0, file.size - 2)).catch((error) => error.name);
   const other = await restore(new Blob(['hello there, not a backup'])).catch((error) => error.name);

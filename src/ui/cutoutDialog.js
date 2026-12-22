@@ -6,13 +6,13 @@ import { createCutoutCanvas } from './cutoutCanvas.js';
 import { el } from './elementBuilder.js';
 import { openPictureDesk } from './pictureDesk.js';
 
-const WAYS = [{ id: 'area', label: 'Tap area' }, { id: 'trace', label: 'Trace' }, { id: 'rub', label: 'Rub out' }, { id: 'back', label: 'Bring back' }];
+const WAYS = [{ id: 'area', label: 'Tap area' }, { id: 'trace', label: 'Trace' }, { id: 'rub', label: 'Erase' }, { id: 'back', label: 'Bring back' }];
 const SIDES = [{ id: 'keep', label: 'Keep what I trace' }, { id: 'erase', label: 'Erase what I trace' }];
 const HINTS = {
-  area: 'Tap a part you want gone. Slide "Reach" up to take more colours with it.',
+  area: 'Tap a part to erase it. Slide "Reach" up to erase more colours.',
   trace: 'Draw all the way around with one finger, then lift it.',
-  rub: 'Rub over what you want gone. Two fingers zoom in.',
-  back: 'Rub over anything that went by mistake.',
+  rub: 'Rub over what you want to erase. Two fingers zoom in.',
+  back: 'Rub over anything you erased by mistake.',
 };
 const LEAST_TRACE = 8;
 const percent = (v) => `${Math.round(v * 100)}%`;
@@ -44,7 +44,7 @@ export async function cutOutByHand(app, item, localT) {
       if (way === 'rub' || way === 'back') work.undo(); else work.show();
       points = [];
     } else {
-      if (way === 'area' && points.length && !work.eraseAround(points[0], reach)) notices.say('That part is already gone.');
+      if (way === 'area' && points.length && !work.eraseAround(points[0], reach)) notices.say('That part is already erased.');
       if (way === 'trace') { if (points.length >= LEAST_TRACE) work.useTrace(points, side === 'keep'); else work.show(); }
       points = [];
       app.sounds.play('snap');
@@ -57,7 +57,7 @@ export async function cutOutByHand(app, item, localT) {
   const amount = slider({ label: 'Reach', min: 0.02, max: 0.5, format: percent, read: () => reach, write(v) { reach = v; } });
   const brush = slider({ label: 'Brush', min: 0.01, max: 0.25, format: percent, read: () => size, write(v) { size = v; } });
   const undo = iconButton('undo', 'Undo', () => { work.undo(); refresh(); });
-  const again = el('button', { type: 'button', className: 'soft-button', onClick() { work.startAgain(); refresh(); } }, 'Whole picture again');
+  const again = el('button', { type: 'button', className: 'soft-button', onClick() { work.startAgain(); refresh(); } }, 'Undo everything');
   const hint = el('p', { className: 'hint' });
 
   function refresh() {
@@ -74,7 +74,7 @@ export async function cutOutByHand(app, item, localT) {
 
   async function save() {
     if (!work.changed) return true;
-    if (work.empty) { notices.problem('Nothing would be left. Tap Undo, or bring some of it back.'); return false; }
+    if (work.empty) { notices.problem('This would erase everything. Tap Undo, or bring some of it back.'); return false; }
     notices.busy('Cutting it out');
     try {
       const file = new File([await work.finished()], `${details.name}.png`, { type: 'image/png' });
@@ -92,7 +92,7 @@ export async function cutOutByHand(app, item, localT) {
 
   const desk = openPictureDesk({
     title: 'Cutout', picture: work.canvas, ratio: work.ratio, onFinger, onDone: save,
-    mayLeave: async () => !work.changed || askBeforeLosing({ title: 'Stop cutting out?', detail: 'What you cut away here will come back.', keep: 'Keep cutting', lose: 'Leave without it' }),
+    mayLeave: async () => !work.changed || askBeforeLosing({ title: 'Stop cutting out?', detail: 'The parts you erased here will not be saved.', keep: 'Keep cutting', lose: 'Close without saving' }),
     tools: [ways.node, amount.node, sides.node, brush.node, hint, el('div', { className: 'desk-row' }, undo, again)],
   });
   refresh();

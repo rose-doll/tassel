@@ -30,6 +30,9 @@ const isOwnLength = (item) => !item.trimStart && (isLong(item, flipbookLength(it
 export const holdTo = (item, most) => (item.duration <= most ? item
   : { ...item, duration: most, ...(isOwnLength(item) && { pages: { ...item.pages, heldTo: most } }) });
 
+export const playOnTo = (item, end) => ({ ...item, duration: end, pages: { ...item.pages, heldTo: end } });
+export const isPlayingOn = (item) => isOwnLength(item) && item.duration > flipbookLength(item.pages) + 1e-3;
+
 function withLength(before, after) {
   if (isOwnLength(before)) return { ...after, duration: flipbookLength(after.pages), pages: { ...after.pages, heldTo: undefined } };
   return showsAllPages(before) ? { ...after, duration: Math.max(after.duration, secondsNeeded(after)) } : after;

@@ -70,7 +70,7 @@ export async function exportVideo({ project, media, settings, onProgress, signal
       const t = i / fps;
       await Promise.all([decoder.advance(t), readyPictures(t)]);
       renderer.render(project, t, getSource);
-      if (renderer.lost) throw new Error('The phone paused the drawing. Keep Tassel open until it finishes.');
+      if (renderer.lost) throw new Error('The phone paused the export. Keep Tassel open until it finishes.');
       await video.add(t, 1 / fps);
       onProgress?.((i + 1) / frameCount);
     }

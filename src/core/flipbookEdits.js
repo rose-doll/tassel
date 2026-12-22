@@ -1,6 +1,6 @@
-import { holdTo } from './flipbook.js';
+import { holdTo, playOnTo } from './flipbook.js';
 import { mainEnd, findItem, startOf } from './timelineMath.js';
-import { moveTo, trimEnd, updateItem } from './projectEdits.js';
+import { trimEnd, updateItem } from './projectEdits.js';
 
 const SAME = 0.01;
 const LEAST_LEFT = 0.5;
@@ -9,32 +9,32 @@ const near = (a, b) => Math.abs(a - b) < SAME;
 const backgroundOf = (project, item) => project.clips.find((clip) => clip.kind === 'card'
   && near(startOf(project, clip.id), item.start) && near(clip.duration, item.duration));
 
-function endBy(project, layer, from, end) {
-  const left = end - layer.start;
-  if (left >= Math.min(layer.duration, LEAST_LEFT)) return trimEnd(project, layer.id, left);
-  const start = Math.max(from, end - layer.duration);
-  const moved = moveTo(project, layer.id, start);
-  return start + layer.duration > end + SAME ? trimEnd(moved, layer.id, end - start) : moved;
+const endOf = (layer) => layer.start + layer.duration;
+
+function layersOver(project, id, from, to) {
+  const others = project.layers.filter((layer) => layer.id !== id);
+  const ending = others.filter((layer) => near(endOf(layer), to));
+  return { ending, inside: others.filter((layer) => endOf(layer) > from + SAME && endOf(layer) <= to - SAME) };
 }
 
-function keepLayersWith(project, id, { from, before, after }) {
-  const endOf = (layer) => layer.start + layer.duration;
-  const isLeftOver = (layer) => layer.start >= from - SAME && endOf(layer) < before && endOf(layer) > after + SAME;
-  return project.layers.filter((layer) => layer.id !== id && (near(endOf(layer), before) || isLeftOver(layer)))
-    .reduce((result, layer) => endBy(result, layer, from, after), project);
+function hasRoomFor({ ending, inside }, end) {
+  return inside.every((layer) => endOf(layer) <= end + SAME)
+    && ending.every((layer) => end - layer.start >= Math.min(layer.duration, LEAST_LEFT) - SAME);
 }
 
 export function changeFlipbook(project, id, edit) {
   const { item, lane } = findItem(project, id);
-  const next = edit(item);
+  const edited = edit(item);
+  const background = lane === 'clips' ? null : backgroundOf(project, item);
+  if (lane !== 'clips' && !project.clips.length) return updateItem(project, id, () => edited);
   const start = startOf(project, id);
-  const together = (changed) => keepLayersWith(changed, id, { from: start, before: start + item.duration, after: start + next.duration });
+  const over = layersOver(project, id, start, start + item.duration);
+  const next = hasRoomFor(over, start + edited.duration) ? edited : playOnTo(edited, item.duration);
+  const together = (changed) => over.ending.reduce((result, layer) => trimEnd(result, layer.id, start + next.duration - layer.start), changed);
   if (lane === 'clips') return together(updateItem(project, id, () => next));
-  if (!project.clips.length) return updateItem(project, id, () => next);
-  const background = backgroundOf(project, item);
   if (background) {
     return together(updateItem(updateItem(project, id, () => next), background.id, (clip) => ({ ...clip, duration: next.duration })));
   }
   const end = Math.max(mainEnd(project), item.start + item.duration);
-  return updateItem(project, id, () => holdTo(next, end - item.start));
+  return updateItem(project, id, () => holdTo(edited, end - item.start));
 }

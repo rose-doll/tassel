@@ -21,6 +21,8 @@ export const APP = {
   keptTexts: 16,
 };
 
+export const BACKUP = { remindAfterDays: 7 };
+
 export const ASPECTS = [
   { id: '9:16', label: 'TikTok', ratio: 9 / 16 },
   { id: '4:5', label: 'Post', ratio: 4 / 5 },
@@ -42,7 +44,7 @@ export const EXPORT = {
   notes: {
     bigger: 'Sharper on a big screen. It takes longer and makes a bigger file.',
     smoother: 'Extra smooth for fast moves. It takes about twice as long.',
-    other: 'A smaller or quicker video.',
+    other: 'A smaller file that exports faster.',
   },
 };
 

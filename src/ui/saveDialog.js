@@ -4,6 +4,7 @@ import { askBeforeLosing } from './choiceDialog.js';
 import { createExportChoices } from './exportChoices.js';
 import { createExportWatch } from './exportWatch.js';
 import { iconButton } from './controls.js';
+import { showDialog } from './dialogStack.js';
 import { el } from './elementBuilder.js';
 import { fileNameOf, handOffButtons } from './fileHandOff.js';
 import { closeSoftly } from './motion.js';
@@ -29,11 +30,11 @@ export function openSaveDialog({ store, player, media, notices, sounds, preferen
   async function close() {
     const working = Boolean(dialog.dataset.working);
     const leave = (!waiting && !working) || await askBeforeLosing(working ? {
-      title: 'Stop making your video?', keep: 'Keep going', lose: 'Stop',
-      detail: 'It would start from the beginning next time. Your edit itself is safe either way.',
+      title: 'Stop exporting?', keep: 'Keep going', lose: 'Stop',
+      detail: 'You will have to start the export again. Your edit will not change.',
     } : {
-      title: 'Your video is not kept yet', keep: 'Go back', lose: 'Close without it',
-      detail: 'Save it to Photos or download it first. Your edit itself is safe either way.',
+      title: 'Your video is not saved yet', keep: 'Go back', lose: 'Close without saving',
+      detail: 'Save the video first, or export it again later. Your edit will not change.',
     });
     if (leave && !(working && waiting)) closeSoftly(dialog);
   }
@@ -44,7 +45,7 @@ export function openSaveDialog({ store, player, media, notices, sounds, preferen
     player.rest(false);
     dialog.remove();
   });
-  dialog.addEventListener('cancel', (event) => { event.preventDefault(); if (!dialog.dataset.working) close(); });
+  dialog.addEventListener('cancel', (event) => { event.preventDefault(); close(); });
 
   const show = (...content) => body.replaceChildren(...content);
   const heading = (text) => el('header', {}, el('h2', {}, text), iconButton('close', 'Close', close));
@@ -55,30 +56,30 @@ export function openSaveDialog({ store, player, media, notices, sounds, preferen
     waiting = true;
     resultUrl = URL.createObjectURL(blob);
     resultPlayer = createResultPlayer(resultUrl, { poster, shape: player.frame });
-    show(heading('Your edit is ready'), resultPlayer.node,
-      ...handOffButtons({ file, url: resultUrl, shareLabel: 'Save to Photos or share', notices, onKept: () => { waiting = false; } }));
+    show(heading('Your video is ready'), resultPlayer.node,
+      ...handOffButtons({ file, url: resultUrl, appleLabel: 'Save to Photos or share', notices, onKept: () => { waiting = false; } }));
   }
 
   function showProblem(error) {
     console.error(error);
     sounds.play('problem');
-    show(heading('That did not work'), eyepatch(), el('p', {}, 'Your edit is safe. Try again, or choose the smaller size.'),
+    show(heading('Export failed'), eyepatch(), el('p', {}, 'Your edit is safe. Try again, or choose a smaller size.'),
       el('p', { className: 'hint' }, error.message),
       el('button', { type: 'button', className: 'main-button', onClick: showChoices }, 'Try again'));
   }
 
   function showInterrupted(settings) {
     sounds.play('problem');
-    show(heading('Your phone stopped the video'), eyepatch(),
-      el('p', {}, 'This happens when Tassel leaves the screen or the phone is locked while it works. Your edit is safe.'),
-      el('p', { className: 'hint' }, staysAwake() ? 'Stay in Tassel this time. The screen stays on by itself.' : 'Stay in Tassel this time, and tap the screen now and then so it does not go dark.'),
+    show(heading('The export stopped'), eyepatch(),
+      el('p', {}, 'This happens when you leave Tassel or lock the phone during an export. Your edit is safe.'),
+      el('p', { className: 'hint' }, staysAwake() ? 'Keep Tassel open this time. The screen will stay on.' : 'Keep Tassel open this time, and tap the screen sometimes so it does not turn off.'),
       el('button', { type: 'button', className: 'main-button', onClick: () => start(settings) }, 'Make it again'));
   }
 
   async function agreeToGaps() {
     const missing = media.missingFrom(project);
     return !missing.length || askBeforeLosing({
-      title: 'Some files are missing', keep: 'Go back', lose: 'Export with gaps',
+      title: 'Some files are missing', keep: 'Go back', lose: 'Export anyway',
       detail: `These would be black or silent in your video: ${missing.join(', ')}. Add them again to fix it.`,
     });
   }
@@ -88,7 +89,7 @@ export function openSaveDialog({ store, player, media, notices, sounds, preferen
     const figure = el('p', { className: 'save-figure' }, '0%');
     const thread = el('div', { className: 'thread', role: 'progressbar', 'aria-label': 'Making your video', 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': 0 },
       el('div', { className: 'thread-fill' }), tassel('thread-tassel'));
-    show(heading('Making your video'), figure, thread, el('p', { className: 'hint' }, staysAwake() ? 'Your screen will stay on. Stay in Tassel, and do not lock your phone, until it finishes.' : 'Stay in Tassel, and tap the screen now and then so it does not go dark, until it finishes.'));
+    show(heading('Making your video'), figure, thread, el('p', { className: 'hint' }, staysAwake() ? 'The screen will stay on. Keep Tassel open and do not lock your phone until it finishes.' : 'Keep Tassel open until it finishes, and tap the screen sometimes so it does not turn off.'));
     dialog.dataset.working = 'yes';
     poster = player.snapshot(POSTER_HEIGHT);
     player.rest(true);
@@ -125,6 +126,5 @@ export function openSaveDialog({ store, player, media, notices, sounds, preferen
   }
 
   showChoices();
-  document.body.append(dialog);
-  dialog.showModal();
+  showDialog(dialog);
 }

@@ -83,7 +83,7 @@ export function createEditorActions(app) {
       store.apply((p) => liftClip(p, id));
       session.select(id);
       player.seek(startOf(store.project, id));
-      notices.say('Now it lies over your clips. Drag its bar to move it in time.');
+      notices.say('It is now a layer over your clips. Drag its bar to move it in time.');
     },
     lower() {
       const id = selected();
@@ -110,8 +110,8 @@ export function createEditorActions(app) {
     },
     moveBack() { move(-1); },
     moveOn() { move(1); },
-    behind() { stack(-1, 'Nothing else is on screen behind this.'); },
-    inFront() { stack(1, 'This is already in front of everything here.'); },
+    behind() { stack(-1, 'There is nothing behind this.'); },
+    inFront() { stack(1, 'This is already in front.'); },
     toggleKeyframe() {
       const id = selected();
       const from = startOf(store.project, id);

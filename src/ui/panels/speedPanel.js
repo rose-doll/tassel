@@ -26,7 +26,7 @@ export function createSpeedPanel(app) {
     read: () => Math.round(Math.log2(item()?.speed ?? 1) * SPEED_STEPS),
     write: (v) => app.store.apply((p) => setSpeed(p, id, 2 ** (v / SPEED_STEPS)), 'speed'),
   });
-  if (lane() === 'songs') return assemblePanel(app, 'Song speed', [speed, note('Faster also sounds higher, slower sounds deeper.')]);
+  if (lane() === 'songs') return assemblePanel(app, 'Song speed', [speed, note('A faster song sounds higher. A slower song sounds deeper.')]);
 
   const ramps = chips({
     className: 'scrolling', options: SPEED_RAMPS.map((ramp) => ({ ...ramp, content: rampPicture(ramp.points) })),
@@ -44,6 +44,6 @@ export function createSpeedPanel(app) {
   const watch = { node: el('button', { type: 'button', className: 'soft-button', onClick: () => playItem() }, 'Watch this clip') };
   return assemblePanel(app, 'Speed', [
     speed, { node: el('h3', {}, 'Velocity') }, ramps, editor,
-    note('Tap the line to add a point. Up is faster, down is slower. The clip never changes length, so your cuts stay put.'), watch,
+    note('Tap the line to add a point. Up is faster, down is slower. The clip never changes length, so your cuts do not move.'), watch,
   ]);
 }

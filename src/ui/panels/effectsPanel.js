@@ -18,7 +18,7 @@ import { createTileRow } from './tileRow.js';
 const QUICK_COUNT = 14;
 const TABS = [{ id: 'effects', label: 'Pick' }, { id: 'colour', label: 'Colour' }];
 const LISTED = popularFirst(EFFECTS.filter((effect) => !isColourSlider(effect) && !effect.picked), POPULAR_EFFECTS);
-const GROUPS = [{ id: 'mine', label: 'My looks', empty: 'Tap "Save this look" under your effects to keep one here.' }, ...EFFECT_GROUPS.filter(({ sliders }) => !sliders)];
+const GROUPS = [{ id: 'mine', label: 'My looks', empty: 'Tap "Save this look" under your effects to add one here.' }, ...EFFECT_GROUPS.filter(({ sliders }) => !sliders)];
 const NONE = { id: 'none', label: 'None' };
 
 export function createEffectsPanel(app) {
@@ -58,7 +58,7 @@ export function createEffectsPanel(app) {
     await openOptionBrowser({
       title: 'Effects', placeholder: 'Search, like film or sparkle', list, groups: GROUPS, favourites, isOn, choose, draw, pictures: true, remember: false,
       async remove({ id, label }) {
-        if (!(await askBeforeLosing({ title: `Delete "${label}"?`, detail: 'Clips already wearing it keep it.', keep: 'Keep it', lose: 'Delete look' }))) return;
+        if (!(await askBeforeLosing({ title: `Delete "${label}"?`, detail: 'Clips that already use it will not change.', keep: 'Keep it', lose: 'Delete look' }))) return;
         favourites.forget(id);
         looks.remove(id);
       },
@@ -80,7 +80,7 @@ export function createEffectsPanel(app) {
   } }, 'Save this look');
   const everywhere = el('button', { type: 'button', className: 'soft-button', onClick() {
     store.apply((p) => shareEffects(p, itemId, SHARED_EFFECTS));
-    notices.say('Every clip now has these looks and colours. Hits stay where you put them.');
+    notices.say('These looks and colours are now on every clip. Hits were not copied.');
   } }, 'Use on every clip');
   const shared = el('div', { className: 'button-pair' }, keepLook, everywhere);
   const effectsTab = el('div', { className: 'stack' }, row.node, tuning.node, blur.node);

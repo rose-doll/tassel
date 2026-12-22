@@ -35,7 +35,7 @@ export function createSoundPanel(app) {
     const { project, soundId } = detachSound(addMedia(app.store.project, { ...details, peaks }), id);
     app.store.apply(() => project);
     app.session.select(soundId);
-    app.notices.say('The sound has its own bar now. Move or trim it on its own.');
+    app.notices.say('The sound is now on its own bar, so you can move or trim it separately.');
   }
   return assemblePanel(app, 'Sound', [...controls, {
     node: el('button', { type: 'button', className: 'soft-button', onClick: moveSound }, 'Move sound to its own bar'),

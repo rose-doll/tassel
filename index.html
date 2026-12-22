@@ -27,6 +27,12 @@
 <body>
   <div id="app"></div>
   <script>
+    addEventListener('error', function (event) {
+      var app = document.getElementById('app');
+      var isOurs = event.target.src ? /\/src\/main\.js$/.test(event.target.src) : (event.filename || '').indexOf(location.origin + '/') === 0;
+      if (!isOurs || app.childElementCount) return;
+      app.innerHTML = '<div class="too-old"><p>Tassel did not finish loading. Check your connection, then try again.</p><button type="button" class="main-button" onclick="location.reload()">Reload</button></div>';
+    }, true);
     if (!window.HTMLScriptElement.supports || !HTMLScriptElement.supports('importmap') || !window.WebGL2RenderingContext) {
       document.getElementById('app').innerHTML = '<p class="too-old">This device needs an update before Tassel can run. On an iPhone or iPad, open Settings, then General, then Software Update (version 16.4 or newer). On Android, update Chrome in the Play Store.</p>';
     }

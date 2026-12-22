@@ -29,7 +29,7 @@ const ZOOM_STEP = 1.5;
 const RETURN_CHECK_MS = 1500;
 
 const PROBLEMS = {
-  sound: 'The sound was asleep. Tap play again.',
+  sound: 'The sound did not start. Tap play again.',
   video: 'Low Power Mode can make the preview jumpy. Your finished video will still be smooth.',
 };
 
@@ -82,7 +82,7 @@ export async function createEditorScreen({ project, notices, preferences, sounds
   const watch = createWatchMode(node, app);
   node.append(
     el('header', { className: 'top-bar' }, iconButton('back', 'All edits', leave), name, undo, redo,
-      el('button', { type: 'button', className: 'save-button', onClick: () => { session.closePanel(); openSaveDialog(app); } }, 'Export')),
+      el('button', { type: 'button', className: 'save-button', onClick: () => { if (!leaving) { session.closePanel(); openSaveDialog(app); } } }, 'Export')),
     stage.node,
     el('div', { className: 'transport' }, watch.seek,
       el('div', { className: 'transport-side' }, el('div', { className: 'clock-stack' }, time, saveStatus.node), star), play, el('div', { className: 'zoom' },
@@ -123,7 +123,7 @@ export async function createEditorScreen({ project, notices, preferences, sounds
   function onVisibility() {
     if (document.hidden) { player.pause(); return; }
     setTimeout(() => {
-      if (player.pictureLost) notices.problem('The preview went to sleep. Tap back, then open this edit again.');
+      if (player.pictureLost) notices.problem('The preview stopped working. Tap back, then open this edit again.');
     }, RETURN_CHECK_MS);
   }
   document.addEventListener('keydown', onKey);
@@ -136,7 +136,13 @@ export async function createEditorScreen({ project, notices, preferences, sounds
     saveStatus.destroy, autosave.stop, timeline.destroy, panels.destroy, stage.destroy, player.destroy, store.destroy, session.destroy, media.destroy,
   ];
 
+  let leaving = false;
   async function leave() {
+    if (leaving) return;
+    leaving = true;
+    try { await saveAndLeave(); } finally { leaving = false; }
+  }
+  async function saveAndLeave() {
     player.pause();
     session.closePanel();
     if (!(await autosave.save()) && !(await askBeforeLosing({
@@ -144,10 +150,19 @@ export async function createEditorScreen({ project, notices, preferences, sounds
       detail: 'This device may be full. Free some space, then tap "Not saved" to try again.',
     }))) return;
     if (isUntouched(store)) await projectDatabase.deleteProject(store.project).catch(() => {});
-    onLeave();
+    await onLeave();
+  }
+
+  function goBack() {
+    const { watching, asking, panel, selectedId } = session.state;
+    if (watching) session.watch(false);
+    else if (asking) session.askForPoint(null);
+    else if (panel) session.closePanel();
+    else if (selectedId) session.select(null);
+    else leave();
   }
 
   refresh();
   if (missing.length) notices.say(`Some files are missing: ${missing.join(', ')}`);
-  return { node, app, destroy: () => cleanUp(jobs) };
+  return { node, app, goBack, destroy: () => cleanUp(jobs) };
 }

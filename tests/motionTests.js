@@ -181,6 +181,16 @@ test('a follower does not smear when its leader starts over', () => {
   const around = { ...surroundings(project), startsAt: 0 };
   same([[1.99, 2.02], [2.4, 2.43]].map(([a, b]) => startsOver(follower, a, b, around)), [true, false]);
 });
+test('a recording late in a long repeating layer finishes quickly', () => {
+  const steady = (t, v) => ({ ...key(t, v), ease: { kind: 'bezier', p: [0, 0, 1, 1] } });
+  const arm = { ...swinging('loop', { duration: 180 }), keys: { rotation: [steady(0, [-30]), steady(0.2, [30])] } };
+  const before = playedOut(inEdit(arm), arm, 175);
+  const samples = Array.from({ length: 60 }, (_, i) => ({ t: 175 + i / 30, position: [0, 0], scale: [1], rotation: [i] }));
+  const since = performance.now();
+  const recorded = applyRecording(arm, samples, ['rotation'], before);
+  same(performance.now() - since < 700, true);
+  before.forEach(({ t, rotation }) => near(valueAt(recorded, 'rotation', t), rotation[0], 0.95));
+});
 test('swapping a repeating one-tap move keeps it repeating', () => {
   const slide = (id, more) => ({ ...applyMotionPreset(more, MOTION_PRESETS.find((preset) => preset.id === id)), repeat: 'loop' });
   same(applyMotionPreset(slide('slideLeft', swinging(null)), MOTION_PRESETS.find(({ id }) => id === 'riseUp')).straight, undefined);

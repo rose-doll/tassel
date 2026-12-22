@@ -34,13 +34,13 @@ export function createAnimatePanel(app) {
     const coversHers = moveCoversHers(item(), preset);
     change((it) => applyMotionPreset(it, preset));
     session.setProperty(Object.keys(preset.tracks)[0]);
-    if (coversHers) notices.say('This move took the place of your own keyframes there. Undo brings them back.');
+    if (coversHers) notices.say('This move replaced your own keyframes there. Undo brings them back.');
     playItem();
   });
   const record = el('button', { type: 'button', className: 'soft-button record-button', onClick: () => session.openPanel('record') }, icon('record'), 'Record a move with your finger');
   const repeat = chips({ options: REPEATS, className: 'scrolling', read: () => item()?.repeat ?? REPEATS[0].id, choose(id) {
     change((it) => withRepeat(it, id === REPEATS[0].id ? null : id));
-    if (id === 'loop' && keySpan(item()).length > item().duration - 0.1) notices.say('This move already lasts the whole time. Slide its stars closer together to fit more in.');
+    if (id === 'loop' && keySpan(item()).length > item().duration - 0.1) notices.say('This move already fills the whole clip. Slide its stars closer together to repeat it.');
     playItem();
   } });
   const together = el('button', { type: 'button', className: 'soft-button', onClick() { change((it) => ({ ...it, straight: undefined })); playItem(); } }, 'Repeat the other moves too');
@@ -117,8 +117,8 @@ export function createAnimatePanel(app) {
     }
     const animated = isAnimated(item(), prop);
     keyButton.setAttribute('aria-pressed', String(Boolean(keyAt(item(), prop, localT()))));
-    hint.textContent = prop === 'rotation' ? 'Drag the gold dot on the picture to the joint it should turn from.' : animated && Math.abs(moment() - localT()) > JUMP_SLACK
-      ? 'This move repeats, so a change here shows every time round.' : animated
+    hint.textContent = prop === 'rotation' ? 'Drag the gold dot to choose the point the picture turns around.' : animated && Math.abs(moment() - localT()) > JUMP_SLACK
+      ? 'This move repeats, so changes here show in every repeat.' : animated
       ? 'Move the red line, then change the value. A keyframe is added for you.'
       : 'Tap the star to start animating from here.';
     blur.refresh();

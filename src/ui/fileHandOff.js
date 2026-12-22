@@ -1,17 +1,23 @@
+import { waysToKeep } from '../core/waysToKeep.js';
+import { isApple, isInstalled } from './deviceKind.js';
 import { el } from './elementBuilder.js';
 
-const fromHomeScreen = () => matchMedia('(display-mode: standalone)').matches;
-
-export function handOffButtons({ file, url, shareLabel, notices, onKept }) {
-  const canShare = navigator.canShare?.({ files: [file] });
-  const onlyShare = canShare && fromHomeScreen();
-  const share = () => navigator.share({ files: [file] }).then(onKept).catch((error) => {
-    if (error.name !== 'AbortError') notices.problem(onlyShare ? 'Sharing did not open. Tap the button again.' : 'Sharing did not open. Use the download button.');
+export function handOffButtons({ file, url, appleLabel, notices, onKept, onShared = isApple() ? onKept : () => {} }) {
+  const onApple = isApple();
+  const ways = waysToKeep({ canShare: Boolean(navigator.canShare?.({ files: [file] })), onApple, installed: isInstalled() });
+  const otherWay = ways.includes('download') ? `Tap "${onApple ? 'Download' : 'Save to this device'}" instead.` : 'Tap the button again.';
+  const share = () => navigator.share({ files: [file] }).then(onShared).catch((error) => {
+    if (error.name !== 'AbortError') notices.problem(`Sharing did not open. ${otherWay}`);
   });
-  return [
-    canShare && el('button', { type: 'button', className: 'main-button', onClick: share }, shareLabel),
-    !onlyShare && el('a', { className: canShare ? 'soft-button' : 'main-button', href: url, download: file.name, onClick: onKept }, 'Download'),
-  ].filter(Boolean);
+  const keep = () => {
+    if (!onApple) notices.say('Saving to this device. It is usually in your Downloads folder.');
+    onKept();
+  };
+  const buttons = {
+    share: (className) => el('button', { type: 'button', className, onClick: share }, onApple ? appleLabel : 'Share'),
+    download: (className) => el('a', { className, href: url, download: file.name, onClick: keep }, onApple ? 'Download' : 'Save to this device'),
+  };
+  return ways.map((way, i) => buttons[way](i ? 'soft-button' : 'main-button'));
 }
 
 export const fileNameOf = (name, ending) => `${name.replace(/[\\/:*?"<>|]+/g, ' ').trim() || 'edit'}${ending}`;

@@ -7,6 +7,9 @@ import { upgradeProject } from './core/projectUpgrade.js';
 import { holdEdit } from './storage/editLock.js';
 import { sweepMedia } from './storage/mediaSweep.js';
 import { projectDatabase } from './storage/projectDatabase.js';
+import { attachBackButton } from './ui/backButton.js';
+import { isApple } from './ui/deviceKind.js';
+import { attachEscapeKey, hasDialog, onDialogChange, stepBackFromDialog } from './ui/dialogStack.js';
 import { attachKeyboardRoom } from './ui/keyboardRoom.js';
 import { createPreferences } from './state/preferences.js';
 import { attachScreenAwake } from './ui/screenAwake.js';
@@ -25,12 +28,20 @@ let screen = null;
 let letGo = () => {};
 let opening = false;
 
+function goBack() {
+  if (!opening && !notices.isBusy && !stepBackFromDialog()) screen?.goBack?.();
+}
+attachEscapeKey();
+const backButton = isApple() ? null : attachBackButton({ canGoBack: () => opening || hasDialog() || Boolean(screen?.goBack), goBack });
+if (backButton) onDialogChange(backButton.settle);
+
 async function show(create) {
   try {
     const next = await create();
     screen?.destroy();
     screen = next;
     root.replaceChildren(next.node);
+    backButton?.settle();
     return true;
   } catch (error) {
     console.error(error);
@@ -50,6 +61,7 @@ async function goHome() {
 async function openHeld(id, prepare) {
   if (opening) return;
   opening = true;
+  backButton?.settle();
   try {
     const release = await holdEdit(id);
     if (!release) { notices.problem('This edit is already open in another window. Close it there first.'); return; }
@@ -65,6 +77,7 @@ async function openHeld(id, prepare) {
     if (!opened) { letGo(); letGo = () => {}; }
   } finally {
     opening = false;
+    backButton?.settle();
   }
 }
 
