@@ -1,0 +1,74 @@
+@font-face { font-family: "Shippori Mincho"; src: url(../fonts/shippori-mincho-700.woff2) format("woff2"); font-weight: 700; font-display: block; }
+@font-face { font-family: "Shippori Mincho"; src: url(../fonts/shippori-mincho-800.woff2) format("woff2"); font-weight: 800; font-display: block; }
+@font-face { font-family: "Zen Kaku Gothic New"; src: url(../fonts/zen-kaku-gothic-new-400.woff2) format("woff2"); font-weight: 400; font-display: block; }
+@font-face { font-family: "Zen Kaku Gothic New"; src: url(../fonts/zen-kaku-gothic-new-500.woff2) format("woff2"); font-weight: 500; font-display: block; }
+@font-face { font-family: "Zen Kaku Gothic New"; src: url(../fonts/zen-kaku-gothic-new-700.woff2) format("woff2"); font-weight: 700; font-display: block; }
+:root {
+  --ground: #17100e; --well: #1c1210; --panel: #211613; --raised: #2e201b; --line: #4a352d; --edge: #8a6553; --tone: #79262c;
+  --ivory: #f6ebdc; --muted: #c4aa97; --crimson: #b3272f; --thread: #c8323c; --deep-red: #6d1d24;
+  --green: #2f6b55; --pale-green: #a9d3bd; --gold: #e0ac4c;
+  --serif: "Shippori Mincho", "Hiragino Mincho ProN", Georgia, serif;
+  --sans: "Zen Kaku Gothic New", "Hiragino Sans", "Avenir Next", sans-serif;
+  --patch: 3px 3px 14px 3px; --patch-large: 3px 3px 26px 3px; --draw: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --safe-top: env(safe-area-inset-top, 0px); --safe-bottom: env(safe-area-inset-bottom, 0px);
+  color-scheme: dark;
+}
+*, *::before, *::after { box-sizing: border-box; }
+* { margin: 0; -webkit-tap-highlight-color: transparent; }
+[hidden] { display: none !important; }
+html, body { height: 100%; background: var(--ground); color: var(--ivory); font: 16px/1.4 var(--sans); accent-color: var(--gold); overscroll-behavior: none; }
+body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-text-size-adjust: 100%; }
+#app { height: calc(100dvh - var(--keyboard, 0px)); }
+.too-old { padding: 30vh 32px; font: 700 20px/1.5 var(--serif); text-align: center; }
+::selection { background: #8a2630; color: var(--ivory); }
+:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; border-radius: 3px; }
+h1, h2, h3 { font-family: var(--serif); font-weight: 700; letter-spacing: 0.01em; }
+button, input, textarea { font: inherit; color: inherit; }
+input, textarea { -webkit-user-select: text; user-select: text; caret-color: var(--gold); }
+button { background: none; border: 0; padding: 0; cursor: pointer; touch-action: manipulation; transition: background-color 0.12s linear, color 0.12s linear, box-shadow 0.12s linear, transform 0.18s var(--draw); }
+button:active:not(:disabled) { transform: translateY(1px) scale(0.97); transition-duration: 0.12s, 0.12s, 0.12s, 0.05s; }
+button:disabled { opacity: 0.35; cursor: default; }
+
+.icon { display: inline-grid; place-items: center; }
+.icon svg { width: 26px; height: 26px; fill: none; overflow: visible; }
+.icon .nib { stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; }
+.icon .solid { fill: currentColor; }
+.icon .tone { fill: var(--tone); transform: translate(1.1px, 0.9px); }
+.icon .bead { fill: var(--gold); stroke: none; }
+.icon-button { display: grid; place-items: center; min-width: 44px; height: 44px; }
+.main-button, .soft-button { display: block; width: 100%; min-height: 48px; padding: 12px 18px; border-radius: var(--patch); text-align: center; text-decoration: none; font-weight: 700; color: var(--ivory); }
+.main-button { background: var(--crimson); }
+.main-button:active { background: #8f1f27; }
+.soft-button { box-shadow: inset 0 0 0 1px var(--edge); }
+.soft-button:active { background: var(--raised); }
+.delete-button { color: #f0a09a; box-shadow: inset 0 0 0 1px var(--thread); }
+.hint { color: var(--muted); font-size: 14px; }
+.file-input, .video-shelf { position: fixed; left: 0; top: 0; width: 1px; height: 1px; opacity: 0.01; overflow: hidden; pointer-events: none; }
+.video-shelf video { width: 1px; height: 1px; }
+
+.notice { position: fixed; z-index: 30; top: calc(var(--safe-top) + 58px); left: 50%; width: max-content; max-width: min(92vw, 460px); padding: 12px 18px 12px 36px; border-radius: var(--patch); background: var(--ivory); color: var(--ground); font-size: 15px; font-weight: 500; opacity: 0; transform: translate(-50%, -14px); transition: transform 0.28s var(--draw), opacity 0.16s; pointer-events: none; }
+.notice::before { content: ""; position: absolute; left: 14px; top: 15px; width: 14px; height: 14px; border: 2.5px solid var(--crimson); border-radius: 50%; }
+.notice.showing { opacity: 1; transform: translate(-50%, 0); }
+.busy { position: fixed; inset: 0; z-index: 25; display: grid; place-content: center; justify-items: center; gap: 16px; background: rgb(23 16 14 / 0.94); animation: appear 0.18s linear; }
+.busy p { font: 700 20px var(--serif); }
+.empty-shelf .eyepatch, .save-body > .eyepatch { -webkit-mask-image: linear-gradient(90deg, transparent, #000 17%, #000 83%, transparent); mask-image: linear-gradient(90deg, transparent, #000 17%, #000 83%, transparent); }
+
+.tassel { position: relative; width: 44px; aspect-ratio: 240 / 965; transform-origin: 50% 6.5%; animation: sway 4.5s ease-in-out infinite alternate; pointer-events: none; }
+.tassel img { position: absolute; left: 0; width: 100%; }
+.tassel .charm { top: 0; }
+.tassel .silk { top: 33.7%; transform-origin: 50% 0; animation: trail 4.5s -3.6s ease-in-out infinite alternate; }
+.tassel-loader { width: 46px; animation-duration: 0.95s; }
+.tassel-loader .silk { animation-duration: 0.95s; animation-delay: -0.72s; }
+
+@keyframes appear { from { opacity: 0; } }
+@keyframes bead { from { transform: scale(0.3); opacity: 0; } 60% { transform: scale(1.18); } }
+@keyframes open-up { from { transform: scale(0.965); opacity: 0; } }
+@keyframes leave { to { transform: scale(0.95); opacity: 0; } }
+.leaving { animation: leave 0.17s ease-in forwards !important; pointer-events: none; }
+@keyframes rise { from { transform: translateY(14px); opacity: 0; } }
+@keyframes dim { from { opacity: 0; } }
+@keyframes trail { from { transform: rotate(-2.4deg) skewX(2deg); } to { transform: rotate(2.4deg) skewX(-2deg); } }
+@keyframes sway { from { transform: rotate(-5deg); } to { transform: rotate(5deg); } }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after, ::backdrop { animation: none !important; transition-duration: 0.01s !important; }
+}

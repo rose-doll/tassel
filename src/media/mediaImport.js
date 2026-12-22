@@ -1,0 +1,138 @@
+import { APP } from '../config/appConfig.js';
+import { SOUND } from '../config/soundSettings.js';
+import { newId } from '../core/projectModel.js';
+import { detectBeats, loudnessPeaks } from '../core/beatDetection.js';
+import { extractAudio, soundLength } from './audioExtraction.js';
+import { ImportProblem } from './importProblem.js';
+import { decodeSound } from './soundDecoding.js';
+
+const LOAD_LIMIT_MS = 90000;
+
+const waitFor = (target, event) => new Promise((resolve, reject) => {
+  const finish = (run) => {
+    clearTimeout(timer);
+    target.removeEventListener(event, onDone);
+    target.removeEventListener('error', onError);
+    run();
+  };
+  const onDone = () => finish(resolve);
+  const onError = () => finish(() => reject(new Error('This file could not be opened')));
+  const timer = setTimeout(onError, LOAD_LIMIT_MS);
+  target.addEventListener(event, onDone);
+  target.addEventListener('error', onError);
+});
+
+const toBlob = (canvas, type) => new Promise((resolve) => { canvas.toBlob(resolve, type, 0.92); });
+
+const SOLID = 250;
+const hasSeeThroughParts = (canvas) =>
+  canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data.some((value, i) => i % 4 === 3 && value < SOLID);
+
+async function importImage(file, { asPage }) {
+  const url = URL.createObjectURL(file);
+  try {
+    const image = new Image();
+    image.src = url;
+    await image.decode();
+    const shrink = Math.min(1, (asPage ? APP.maxPageSide : APP.maxImageSide) / Math.max(image.naturalWidth, image.naturalHeight));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(image.naturalWidth * shrink);
+    canvas.height = Math.round(image.naturalHeight * shrink);
+    canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
+    const blob = await toBlob(canvas, /jpe?g|hei[cf]/i.test(file.type) ? 'image/jpeg' : 'image/png');
+    const details = { kind: 'image', width: canvas.width, height: canvas.height, duration: APP.defaultStillSeconds, madeAt: file.lastModified };
+    const small = document.createElement('canvas');
+    small.height = APP.thumbHeight;
+    small.width = Math.max(1, Math.round((canvas.width / canvas.height) * small.height));
+    small.getContext('2d').drawImage(canvas, 0, 0, small.width, small.height);
+    details.seeThrough = hasSeeThroughParts(small);
+    return { details, blob, strip: { url: small.toDataURL('image/png'), count: 1 } };
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+async function filmStrip(video) {
+  const count = Math.min(APP.thumbsPerVideo, Math.max(1, Math.ceil(video.duration)));
+  const width = Math.round((video.videoWidth / video.videoHeight) * APP.thumbHeight);
+  const canvas = document.createElement('canvas');
+  canvas.width = width * count;
+  canvas.height = APP.thumbHeight;
+  const context = canvas.getContext('2d');
+  for (let i = 0; i < count; i += 1) {
+    const seeked = waitFor(video, 'seeked');
+    video.currentTime = Math.max(0.001, ((i + 0.5) / count) * video.duration);
+    await seeked;
+    context.drawImage(video, i * width, 0, width, APP.thumbHeight);
+  }
+  return { url: canvas.toDataURL('image/jpeg', 0.7), count };
+}
+
+async function importVideo(file) {
+  const url = URL.createObjectURL(file);
+  const video = document.createElement('video');
+  try {
+    Object.assign(video, { muted: true, playsInline: true, preload: 'auto' });
+    const ready = waitFor(video, 'loadedmetadata');
+    video.src = url;
+    video.load();
+    await ready;
+    if (!Number.isFinite(video.duration) || !video.videoWidth) throw new Error('This video could not be read');
+    const strip = await filmStrip(video);
+    const { blob: audioBlob, unreadable } = await extractAudio(file);
+    const details = {
+      kind: 'video', width: video.videoWidth, height: video.videoHeight,
+      duration: video.duration, hasAudio: Boolean(audioBlob), soundUnreadable: unreadable,
+    };
+    return { details, blob: file, strip, audioBlob };
+  } finally {
+    video.removeAttribute('src');
+    video.load();
+    URL.revokeObjectURL(url);
+  }
+}
+
+export async function outlineOf(audioBlob) {
+  const buffer = await decodeSound(audioBlob);
+  return loudnessPeaks(buffer.getChannelData(0), buffer.sampleRate, APP.peaksPerSecond);
+}
+
+export async function beatsOf(audioBlob) {
+  const buffer = await decodeSound(audioBlob);
+  return detectBeats(buffer.getChannelData(0), buffer.sampleRate);
+}
+
+async function importSound(file) {
+  const audioBlob = file.type.startsWith('video/') ? (await extractAudio(file)).blob : file;
+  if (!audioBlob) throw new ImportProblem(`"${file.name}" has no sound in it.`);
+  if (await soundLength(audioBlob) > SOUND.longestSongSeconds) {
+    throw new ImportProblem(`Songs can be up to ${SOUND.longestSongSeconds / 60} minutes long.`);
+  }
+  const buffer = await decodeSound(audioBlob);
+  const samples = buffer.getChannelData(0);
+  const details = {
+    kind: 'audio', duration: buffer.duration, hasAudio: true,
+    beats: detectBeats(samples, buffer.sampleRate),
+    peaks: loudnessPeaks(samples, buffer.sampleRate, APP.peaksPerSecond),
+  };
+  return { details, blob: audioBlob, audioBlob };
+}
+
+const looksLikeImage = (file) => file.type.startsWith('image/') || /\.(png|jpe?g|webp|gif|hei[cf])$/i.test(file.name);
+
+const looksLikeSound = (file) => file.type.startsWith('audio/') || /\.(mp3|m4a|wav|aac|flac|ogg)$/i.test(file.name);
+
+function checkPlace(file, asSound) {
+  if (!file.size) throw new ImportProblem(`"${file.name}" is empty.`);
+  if (asSound && looksLikeImage(file)) throw new ImportProblem(`"${file.name}" is a picture. Add it with Clips or Layer.`);
+  if (!asSound && looksLikeSound(file)) throw new ImportProblem(`"${file.name}" is a sound. Add it with Song.`);
+}
+
+export async function importMedia(file, { asSound = false, asPage = false } = {}) {
+  checkPlace(file, asSound);
+  if (asPage && !looksLikeImage(file)) throw new ImportProblem(`"${file.name}" is not a picture. Add it with Clips or Layer.`);
+  const read = asSound ? importSound : looksLikeImage(file) ? importImage : importVideo;
+  const { details, ...heavy } = await read(file, { asPage });
+  const id = newId();
+  return { details: { id, name: file.name.replace(/\.[^.]+$/, ''), ...details }, record: { id, ...heavy } };
+}

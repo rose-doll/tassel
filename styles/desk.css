@@ -1,0 +1,26 @@
+.desk { width: 100vw; max-width: none; height: 100dvh; max-height: none; padding: var(--safe-top) 0 var(--safe-bottom); border: 0; background: var(--panel); color: var(--ivory); }
+.desk[open] { display: flex; flex-direction: column; animation: rise 0.24s var(--draw); }
+.desk > header { display: flex; align-items: center; padding: 4px 6px; }
+.desk > header h2 { flex: 1; text-align: center; font-size: 19px; }
+.desk > header .icon-button:last-child { color: var(--gold); }
+.desk-table { flex: 1; min-height: 0; display: grid; place-items: center; overflow: hidden; background: var(--ground); touch-action: none; }
+.desk-sheet { position: relative; background: repeating-conic-gradient(#4a352d 0 25%, #2e201b 0 50%) 0 0 / calc(22px / var(--desk-zoom, 1)) calc(22px / var(--desk-zoom, 1)); box-shadow: 0 0 0 calc(1px / var(--desk-zoom, 1)) var(--edge); }
+.desk-sheet canvas { display: block; width: 100%; height: 100%; }
+.desk-tools { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px 16px; width: min(100%, 560px); margin: 0 auto; }
+.desk-tools .chips.even { flex-wrap: nowrap; gap: 6px; }
+.desk-tools .chips.even > .chip { padding: 6px 4px; font-size: 13.5px; }
+.desk-tools .hint { min-height: 2.6em; line-height: 1.3; }
+.desk-row { display: flex; gap: 10px; align-items: center; }
+.crop-picture { position: relative; width: 100%; height: 100%; clip-path: inset(-24px); }
+.crop-box { position: absolute; box-shadow: 0 0 0 200vmax rgb(12 8 7 / 0.68), inset 0 0 0 2px var(--gold); touch-action: none; cursor: move;
+  background: linear-gradient(90deg, transparent calc(33.33% - 0.5px), rgb(246 235 220 / 0.35) 0 calc(33.33% + 0.5px), transparent 0 calc(66.66% - 0.5px), rgb(246 235 220 / 0.35) 0 calc(66.66% + 0.5px), transparent 0),
+    linear-gradient(transparent calc(33.33% - 0.5px), rgb(246 235 220 / 0.35) 0 calc(33.33% + 0.5px), transparent 0 calc(66.66% - 0.5px), rgb(246 235 220 / 0.35) 0 calc(66.66% + 0.5px), transparent 0); }
+.crop-corner { position: absolute; width: 48px; height: 48px; margin: -24px; }
+.crop-corner::before { content: ""; position: absolute; inset: 13px; border: 4px solid var(--gold); border-radius: 50%; background: var(--panel); }
+.crop-corner.nw { left: 0; top: 0; } .crop-corner.ne { left: 100%; top: 0; } .crop-corner.sw { left: 0; top: 100%; } .crop-corner.se { left: 100%; top: 100%; }
+
+@media (orientation: landscape) and (max-height: 600px) {
+  .desk[open] { display: grid; grid-template: auto 1fr / 1fr 300px; }
+  .desk > header { grid-column: 1 / -1; }
+  .desk-tools { overflow-y: auto; }
+}

@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Tassel</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <meta name="theme-color" content="#17100e">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Tassel">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <link rel="icon" href="icons/icon-180.png">
+  <link rel="stylesheet" href="styles/foundation.css">
+  <link rel="stylesheet" href="styles/letterFonts.css">
+  <link rel="stylesheet" href="styles/home.css">
+  <link rel="stylesheet" href="styles/editor.css">
+  <link rel="stylesheet" href="styles/timeline.css">
+  <link rel="stylesheet" href="styles/panels.css">
+  <link rel="stylesheet" href="styles/desk.css">
+  <link rel="stylesheet" href="styles/dialogs.css">
+  <script type="importmap">
+  { "imports": { "mediabunny": "./vendor/mediabunny.min.mjs", "@mediabunny/aac-encoder": "./vendor/mediabunny-aac-encoder.min.mjs" } }
+  </script>
+</head>
+<body>
+  <div id="app"></div>
+  <script>
+    if (!window.HTMLScriptElement.supports || !HTMLScriptElement.supports('importmap') || !window.WebGL2RenderingContext) {
+      document.getElementById('app').innerHTML = '<p class="too-old">This device needs an update before Tassel can run. On an iPhone or iPad, open Settings, then General, then Software Update (version 16.4 or newer). On Android, update Chrome in the Play Store.</p>';
+    }
+  </script>
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>
