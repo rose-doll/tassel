@@ -1,0 +1,47 @@
+import { APP } from '../config/appConfig.js';
+import { REST_POSE } from './keyframes.js';
+import { PROJECT_VERSION } from './projectUpgrade.js';
+import { DEFAULT_TEXT_STYLE } from '../config/textStyles.js';
+
+export const newId = () => crypto.randomUUID().slice(0, 8);
+
+export const createProject = (name, aspect) => ({
+  version: PROJECT_VERSION, id: newId(), name, aspect, updatedAt: Date.now(), media: {}, clips: [], layers: [], songs: [],
+  lyrics: { draft: '', lastLineId: null },
+});
+
+export function copyOfProject(project, takenNames) {
+  const base = `${project.name.replace(/ copy( \d+)?$/, '').slice(0, 50)} copy`;
+  let name = base;
+  for (let n = 2; takenNames.includes(name); n += 1) name = `${base} ${n}`;
+  return { ...project, id: newId(), name, updatedAt: Date.now() };
+}
+
+const createItem = (kind, extra) => ({
+  id: newId(), kind, mediaId: null, duration: APP.defaultStillSeconds, trimStart: 0, speed: 1, ramp: null,
+  volume: 1, muted: false, fadeIn: 0, fadeOut: 0, pose: REST_POSE, pivot: [0.5, 0.5], flipped: false, keys: {}, move: null, repeat: null, dance: null, pages: null, crop: null, link: null, effects: [], blend: 'normal', motionBlur: 0, ...extra,
+});
+
+const lengthOf = (media) => (media.kind === 'image' ? APP.defaultStillSeconds : media.duration);
+
+export const createClip = (media) => createItem(media.kind, {
+  mediaId: media.id, duration: lengthOf(media), framing: 'fill', mirrorEdges: !media.seeThrough, transition: null,
+});
+
+export const createLayer = (media, start) => createItem(media.kind, {
+  mediaId: media.id, duration: lengthOf(media), start, framing: 'fit', mirrorEdges: false,
+  pose: { ...REST_POSE, scale: [0.6] },
+});
+
+export const createCard = (card) => createItem('card', { card, framing: 'fill', mirrorEdges: true, transition: null });
+
+export const createText = (text, start) => createItem('text', {
+  text, start, style: DEFAULT_TEXT_STYLE, letterMotion: 'none', letterExit: 'none', wordColours: {}, framing: 'natural', mirrorEdges: false,
+});
+
+export const createSong = (media, start) => ({
+  id: newId(), kind: 'song', mediaId: media.id, start, duration: media.duration, trimStart: 0,
+  speed: 1, ramp: null, volume: 1, muted: false, fadeIn: 0, fadeOut: 0, followed: true,
+});
+
+export const createEffect = (type, amount, colour) => ({ id: newId(), type, amount, onBeat: false, ...(colour ? { colour } : {}) });

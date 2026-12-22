@@ -1,0 +1,33 @@
+{
+ "leaveOut": {"LumaWipe": "needs an extra picture", "DisplacementMap": "needs an extra picture", "Fade": "Tassel has its own"},
+ "groups": [
+  {"id": "quick", "label": "Quick", "names": ["DirectionalEased", "Directional", "DirectionalScaled", "LeftRight", "TopBottom", "SlideAwayRight", "Slides", "SimpleFlip", "PopIn", "Swap", "StretchSlide", "EchoSlide", "Bounce", "Rebound", "CardSwipe", "ParallaxPush", "Snapshot", "LensPush"]},
+  {"id": "zoom", "label": "Zoom and whip", "tags": ["zoom", "motion-blur", "spin", "whip"]},
+  {"id": "hits", "label": "Hits", "names": ["CameraShake", "ImpactFrames", "SpeedLines", "SlashSplit", "KickSnare", "Shatter", "StrobeToss", "ComicPanels", "LightningFlash", "TileBlast", "Reassemble", "Shockwave", "Pound", "ForceField", "Jackhammer", "Multitude", "Subdivide", "LightningRift"], "tags": ["impact", "explode"]},
+  {"id": "glitch", "label": "Glitch and TV", "tags": ["glitch", "retro", "static", "scanlines", "digital", "pixelate", "datamosh", "text"]},
+  {"id": "light", "label": "Light and film", "tags": ["light", "flash", "film", "burn", "glow", "fire", "fireworks", "electricity", "electric", "lens", "camera", "cinema", "sparkle", "space"]},
+  {"id": "paper", "label": "Paper and ink", "tags": ["paper", "ink", "paint", "page", "drawing", "print", "comic", "painting", "art", "pencil", "watercolor", "fabric", "craft", "marker", "photocopy", "stop-motion"]},
+  {"id": "nature", "label": "Water and weather", "tags": ["water", "liquid", "weather", "snow", "ice", "smoke", "sand", "nature", "wind", "fog", "clouds", "ripple", "organic", "wave", "rain", "flower", "foam"]},
+  {"id": "turns", "label": "3D and flips", "tags": ["3d", "flip", "fold", "perspective"]},
+  {"id": "tiles", "label": "Tiles and grids", "tags": ["tiles", "grid", "squares", "blocks", "mosaic", "hexagon", "triangles", "puzzle", "cells"]},
+  {"id": "wipes", "label": "Wipes and shapes", "tags": ["wipe", "shape", "circle", "split", "slide", "push", "stripes", "iris", "radial", "box", "blinds", "rings"]},
+  {"id": "soft", "label": "Soft", "names": ["ColorPhase", "FadeColor", "FadeGrayscale", "HsvFade", "Dreamy", "DefocusBlur", "BokehDissolve", "FilmDissolve", "MultiplyBlend", "Overexposure", "Morph", "EdgeGlow", "NoiseDissolve", "PerlinDissolve", "Ripple", "DreamyZoom"], "tags": ["fade", "dissolve", "blend", "blur"]},
+  {"id": "odd", "label": "Surprising", "tags": []}
+ ],
+ "popular": ["WhipPan", "CameraShake", "FlashFade", "CrossZoom", "FilmBurn", "ImpactFrames", "WhipSpin", "GlitchDisplace", "SimpleZoom", "WhipTilt", "SpeedLines", "DreamyZoom", "GlitchMemories", "ZoomInOut", "SlashSplit", "LensPush", "DirectionalWarp", "Overexposure", "ComicPanels", "RotateScaleFade", "StripDatamoshGlitch", "CrossWarp", "Swirl", "LightStreaks", "PaperTear", "PetalGust", "InkBleed", "Shatter", "WarpSpeed", "SimpleZoomOut", "Directional", "ParallaxPush", "StretchSlide", "KickSnare", "PopIn", "EchoSlide"],
+ "labels": {"PerlinDissolve": "Cloudy dissolve", "QuadtreeBlocks": "Splitting blocks", "EuclidSquares": "Nested squares", "LissajousTiles": "Swirling tiles", "ColorCoords": "Rainbow map", "Denoise": "Speckle fade", "Hexagonalize": "Hexagons", 
+  "Captcha": "Picture check", "Minesweeper": "Flood tiles", "DoomMelt": "Melting columns", "LichtenbergBurn": "Branching burn", "Luminol": "Blue glow mist",
+  "Champagne": "Fizzy spray", "Faint": "Dizzy", "Gape": "Stretchy hole", "Pupil": "Into the eye", "Merger": "Black holes meet", "Physarum": "Slime growth",
+  "Alike": "Melting colours", "Choppy": "Choppy water", "Ascii": "Text art", "HsvFade": "Rainbow fade", "ColorPhase": "Colours one by one", "Directional": "Push", "DirectionalEased": "Smooth push",
+  "DirectionalScaled": "Small push", "DirectionalWarp": "Warped wipe", "DirectionalWipe": "Straight wipe", "XorWipe": "Overlapping discs", "XorSquares": "Doubling squares", "LedWall": "LED wall",
+  "TvLostSignal": "TV lost signal", "TvRoll": "TV roll", "TvStatic": "TV static", "TvTurnOff": "TV turn off", "VhsTracking": "VHS tape", "StripDatamoshGlitch": "Datamosh glitch",
+  "SimpleZoom": "Zoom in", "SimpleZoomOut": "Zoom out", "ZoomInOut": "Zoom in and out", "FlashFade": "Flash fade", "ImpactFrames": "Impact frame", "SplitSlideInHorizontal": "Halves slide in",
+  "SplitSlideInVertical": "Halves drop in", "SplitSlideOutHorizontal": "Halves slide out", "SplitSlideOutVertical": "Halves drop out", "SplitSlideInOutHorizontal": "Halves swap sideways", "SplitSlideInOutVertical": "Halves swap up and down",
+  "Deinterleave": "Sliding rows", "Venn": "Three circles", "Streamgraph": "Colour streams", "Lichen": "Growing lichen", "Curdle": "Curdling", "Craze": "Cracking coat", "PenroseWipe": "Diamond tiles", "TruchetWipe": "Winding paths",
+  "HilbertWipe": "Winding ribbon", "TangentMotionBlur": "Curved fling", "RectangleIris": "Box close and open", "CircleIris": "Circle close and open", "CrazyParametricFun": "Wild swirl", "Overexposure": "White out", "RotateScaleFade": "Spin and fade", "RotateScaleVanish": "Spin away",
+  "Cymatics": "Dancing sand", "Grisaille": "Brown wash", "Kolam": "Flour lines", "Treemap": "Sliding boxes", "Anaglyph": "3D glasses", "Fisheye": "Fisheye", "KickSnare": "Two beats"
+ },
+ "words": {"WhipPan": "swipe swish fast camera", "CrossZoom": "blur fast", "FilmBurn": "light leak", "ImpactFrames": "anime manga hit black white", "SpeedLines": "anime manga", "SlashSplit": "sword cut anime", "ComicPanels": "manga", "PetalGust": "sakura cherry blossom anime", "GlitchDisplace": "rgb", "CameraShake": "shake impact", "WhipSpin": "spin rotate fast", "Shatter": "glass break", "FlashFade": "white beat", "DreamyZoom": "dream", "StripDatamoshGlitch": "pixel", "HeartWipe": "love", "StarWipe": "star"},
+ "flashing": ["StripDatamoshGlitch", "WarpSpeed", "KickSnare", "Anodize", "Clapperboard", "Deinterleave", "LightningFlash", "Photocopy", "SlideProjector", "ImpactFrames", "StrobeToss", "GlitchFlicker", "GlitchDisplace", "TvStatic", "StaticFade", "ZoomInOut", "ColorPanelWipe"],
+ "heavy": ["CameraShake", "FilmBurn", "DreamyZoom", "LensPush", "LightStreaks", "InkBleed", "Shatter", "StretchSlide", "BandWipe", "BeadUp", "BlackLight", "BloomDissolve", "CloudDive", "ColorPanelWipe", "Condensation", "Disintegrate", "Donut", "Drape", "EuclidSquares", "FiveTriangles", "FlowDissolve", "GeometricCollage", "LightningFlash", "Puzzle", "Reassemble", "Recast", "RoughToFine", "Sandblast", "Shoal", "Simmer", "SoapDrop", "Spectrum", "SplatterWipe", "SunDisc", "ThreeInks", "TidalBands", "TileBlast", "TileRings", "TileShuffle", "TonalHills", "TriangleFlip", "Unstack", "ViscousFingers", "Vortex", "WatercolorDissolve", "BrickCollapse", "Braid", "CorePunch", "IceFerns", "CloudBanks", "Bite", "Jackhammer", "Centrifuge", "ComicPanels", "Coalesce"]
+}

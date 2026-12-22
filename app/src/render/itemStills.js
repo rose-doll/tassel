@@ -1,0 +1,26 @@
+import { pictureIdAt } from '../core/flipbook.js';
+import { stripIndexAt } from '../core/timelineMath.js';
+import { cardStamp, paintedCard } from './paintedCards.js';
+
+const SMALL_HEIGHT = 96;
+const small = new Map();
+
+function cardStill(card) {
+  const stamp = cardStamp(card, 1);
+  if (!small.has(stamp)) {
+    const still = document.createElement('canvas');
+    still.width = SMALL_HEIGHT;
+    still.height = SMALL_HEIGHT;
+    still.getContext('2d').drawImage(paintedCard(card, 1).canvas, 0, 0, SMALL_HEIGHT, SMALL_HEIGHT);
+    small.set(stamp, still.toDataURL('image/png'));
+  }
+  return { url: small.get(stamp), count: 1, index: 0, ratio: 1 };
+}
+
+export function stillAt({ media, project }, item, localT) {
+  if (item.kind === 'card') return cardStill(item.card);
+  const id = pictureIdAt(item, localT);
+  const [strip, details] = [media.stripOf(id), project.media[id]];
+  if (!strip || !details) return null;
+  return { url: strip.url, count: strip.count, index: stripIndexAt(item, localT, details, strip.count), ratio: details.width / details.height };
+}

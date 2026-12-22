@@ -1,0 +1,127 @@
+import { APP } from '../config/appConfig.js';
+import { PROPERTIES, visibleKeys } from '../core/keyframes.js';
+import { el } from './elementBuilder.js';
+
+export const BAR_HEIGHT = { clips: 56, layers: 34, songs: 38 };
+const MAX_TILES = 90;
+const MAX_WAVE_PIXELS = 4096;
+const STAR_INSET = 12;
+const GRIP = { width: 18, least: 8, reach: 40 };
+
+export function squareStill(still, side) {
+  if (!still) return {};
+  const { url, count, index, ratio } = still;
+  const [width, height] = ratio > 1 ? [side * ratio, side] : [side, side / ratio];
+  return {
+    backgroundImage: `url(${url})`, backgroundSize: `${width * count}px ${height}px`,
+    backgroundPosition: `${-index * width - (width - side) / 2}px ${-(height - side) / 2}px`,
+  };
+}
+
+function filmTiles(item, stillOf, width, height) {
+  const first = stillOf(0);
+  if (!first) return [];
+  const tileWidth = Math.max(Math.min(Math.max(first.ratio * height, 22), 100), width / MAX_TILES);
+  const count = Math.ceil(width / tileWidth);
+  return Array.from({ length: count }, (_, i) => {
+    const localT = (((i + 0.5) * tileWidth) / width) * item.duration;
+    const { url, count: pictures, index } = stillOf(localT) ?? first;
+    return el('i', { className: 'film', style: {
+      left: `${i * tileWidth}px`, width: `${tileWidth + 0.5}px`, backgroundImage: `url(${url})`,
+      backgroundSize: `${tileWidth * pictures}px 100%`, backgroundPosition: `${-index * tileWidth}px 0`,
+    } });
+  });
+}
+
+function songWave(item, details, width, height) {
+  const canvas = el('canvas', { width: Math.min(MAX_WAVE_PIXELS, Math.max(1, Math.round(width))), height });
+  const context = canvas.getContext('2d');
+  context.fillStyle = '#d98a86';
+  for (let x = 0; x < canvas.width; x += 3) {
+    const t = item.trimStart + (x / canvas.width) * item.duration * item.speed;
+    const peak = details.peaks?.[Math.floor(t * APP.peaksPerSecond)] ?? 0;
+    const tall = Math.max(1.5, peak * (height - 12));
+    context.fillRect(x, (height - tall) / 2 + 3, 2, tall);
+  }
+  return canvas;
+}
+
+function songBeats(item, details, zoom) {
+  if (zoom < 22 || !details.beats) return [];
+  return details.beats
+    .map((beat) => (beat - item.trimStart) / item.speed)
+    .filter((t) => t >= 0 && t <= item.duration)
+    .map((t) => el('b', { className: 'beat', style: { left: `${t * zoom}px` } }));
+}
+
+const partsOf = new WeakMap();
+
+function buildParts(node) {
+  const content = el('div', { className: 'bar-content' });
+  const grips = ['start', 'end'].map((side) => el('span', { className: `grip ${side}`, 'data-grip': side }));
+  node.append(content);
+  return { content, grips, marks: [] };
+}
+
+function paintMarks(node, parts, item, zoom, shown) {
+  const width = item.duration * zoom;
+  const inset = Math.min(STAR_INSET, width / 2);
+  const times = !shown || !item.keys ? []
+    : [...new Set(PROPERTIES.flatMap((prop) => visibleKeys(item, prop).map((k) => Math.round(k.t * 1000) / 1000)))].sort((a, b) => a - b);
+  while (parts.marks.length > times.length) parts.marks.pop().remove();
+  while (parts.marks.length < times.length) {
+    const mark = el('button', { type: 'button', className: 'key-mark' });
+    parts.marks.push(mark);
+    node.append(mark);
+  }
+  times.forEach((t, i) => {
+    const mark = parts.marks[i];
+    mark.dataset.keyTime = t;
+    mark.setAttribute('aria-label', `Keyframe at ${t.toFixed(1)} seconds`);
+    mark.style.left = `${Math.min(Math.max(t * zoom, inset), width - inset)}px`;
+  });
+}
+
+function sizeGrips(node, [before, after]) {
+  const sizes = { start: before, end: after };
+  Object.entries(sizes).forEach(([side, room]) => {
+    const wide = Math.min(Math.max(room / 3, GRIP.least), GRIP.width);
+    node.style.setProperty(`--grip-${side}`, `${wide}px`);
+    node.style.setProperty(`--reach-${side}`, `${Math.max(0, Math.min(room * 0.45, GRIP.reach) - wide)}px`);
+  });
+}
+
+function barContent({ item, lane, details, stillOf, zoom }) {
+  const width = item.duration * zoom;
+  const height = BAR_HEIGHT[lane];
+  const content = [];
+  if (item.kind !== 'text' && lane !== 'songs') content.push(...filmTiles(item, stillOf, width, height));
+  if (lane === 'songs' && details) content.push(songWave(item, details, width, height), ...songBeats(item, details, zoom));
+  if (item.kind === 'text') content.push(el('span', { className: 'bar-label' }, item.text || 'Text'));
+  (item.effects ?? []).filter(({ span }) => span).forEach(({ span: [from, to] }) => content.push(el('i', { className: 'span-mark', style: { left: `${Math.max(0, from) * zoom}px`, width: `${(Math.min(to, item.duration) - Math.max(0, from)) * zoom}px` } })));
+  if (lane === 'songs') content.push(el('span', { className: 'bar-label' }, details?.name ?? 'Song'));
+  return content;
+}
+
+export const nameOf = (item, details) => (item.kind === 'text' ? item.text || 'Text' : item.kind === 'card' ? 'Background' : details?.name ?? 'Item');
+
+export function paintBar(node, { item, lane, details, stillOf, zoom, selected, near = true, room = [Infinity, Infinity] }) {
+  node.style.width = `${item.duration * zoom}px`;
+  node.setAttribute('aria-pressed', String(selected));
+  node.classList.toggle('muted', Boolean(item.muted));
+  node.setAttribute('aria-label', `${nameOf(item, details)}, ${item.duration.toFixed(1)} seconds`);
+  if (!partsOf.has(node)) partsOf.set(node, buildParts(node));
+  const parts = partsOf.get(node);
+  if (selected) sizeGrips(node, room);
+  if (selected !== parts.selected) {
+    parts.selected = selected;
+    if (selected) node.append(...parts.grips); else parts.grips.forEach((grip) => grip.remove());
+  }
+  paintMarks(node, parts, item, zoom, selected);
+  const { duration, trimStart, speed, ramp, text, pages, card, mediaId } = item;
+  const stamp = near ? JSON.stringify([zoom, duration, trimStart, speed, ramp, text, pages, card, mediaId, item.effects?.map(({ span }) => span), Boolean(stillOf(0)), details?.name]) : 'far';
+  if (parts.stamp === stamp && parts.beats === details?.beats) return;
+  parts.stamp = stamp;
+  parts.beats = details?.beats;
+  parts.content.replaceChildren(...(near ? barContent({ item, lane, details, stillOf, zoom }) : []));
+}
