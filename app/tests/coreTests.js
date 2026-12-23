@@ -19,7 +19,8 @@ import { flipItem, movePivot } from '../src/core/pivot.js';
 import * as ramps from '../src/core/rampPoints.js';
 import { isNewTap, timeLyrics } from '../src/core/lyricTiming.js';
 import { addTimedLines, keepDraft } from '../src/core/lyricLayers.js';
-import { detachSound, shareEffects, shareTextPlace } from '../src/core/sharedLooks.js';
+import { placeFilters } from '../src/core/filterPlacing.js';
+import { detachSound, shareEffects, shareTextPlace, wearLook } from '../src/core/sharedLooks.js';
 import { lettersOf } from '../src/core/letterMotion.js';
 import { withoutUnusedMedia } from '../src/core/projectMedia.js';
 import { upgradeProject, PROJECT_VERSION } from '../src/core/projectUpgrade.js';
@@ -228,6 +229,17 @@ test('a look spreads to every clip but hits stay put', () => {
   next = edits.updateItem(next, b.id, (c) => ({ ...c, effects: [model.createEffect('flash', 1), model.createEffect('mono', 1)] }));
   same(shareEffects(next, a.id, new Set(['warmth', 'mono'])).clips[1].effects.map((e) => e.type), ['flash', 'warmth']);
 });
+test('a filter goes after a cutout and before the rest, and a swap keeps its place', () => {
+  const kinds = { filters: new Set(['mono', 'golden']), cutouts: new Set(['cutGreen']) };
+  const placed = (types, chosen) => placeFilters(types.map((type) => ({ type })), chosen.map((type) => ({ type })), kinds).map(({ type }) => type).join();
+  same([placed(['cutGreen', 'shake'], ['mono']), placed(['shake', 'cutGreen', 'glow'], ['mono']), placed([], ['mono'])], ['cutGreen,mono,shake', 'shake,cutGreen,mono,glow', 'mono']);
+  same([placed(['shake', 'golden', 'glow'], ['mono']), placed(['golden', 'cutGreen'], ['mono']), placed(['shake', 'mono', 'golden'], [])], ['shake,mono,glow', 'cutGreen,mono', 'shake']);
+});
+test('wearing a look never takes away a cutout', () => {
+  const kinds = { replaced: () => true, cutouts: new Set(['cutGreen', 'cutWhite']) };
+  const worn = (types, look) => wearLook(types.map((type) => ({ type })), look.map((type) => ({ type })), kinds).map(({ type }) => type).join();
+  same([worn(['cutGreen', 'shake'], ['glow']), worn(['shake'], ['cutWhite', 'glow']), worn(['cutGreen'], ['cutWhite', 'glow'])], ['cutGreen,glow', 'cutWhite,glow', 'cutGreen,glow']);
+});
 test('sound on its own bar plays in the same place', () => {
   const p = sample(2, 3); const { project } = detachSound(p, p.clips[1].id);
   same([project.songs[0].start, project.songs[0].duration, project.clips[1].muted], [2, 3, true]);
@@ -250,7 +262,7 @@ test('a dropped database connection is opened again', async () => {
 test('files picked in the wrong place say where they belong', async () => {
   const reason = (name, type, options) => importMedia(new File(['x'], name, { type }), options).then(() => '', (error) => error.message);
   same(await reason('song.mp3', 'audio/mpeg'), '"song.mp3" is a sound. Add it with Song.');
-  same(await reason('cat.png', 'image/png', { asSound: true }), '"cat.png" is a picture. Add it with Clips or Layer.');
+  same(await reason('cat.png', 'image/png', { asSound: true }), '"cat.png" is a picture. Add it with Add clips or Overlay.');
 });
 test('an edit is held by one window at a time', async () => {
   const id = `test-${Date.now()}`;

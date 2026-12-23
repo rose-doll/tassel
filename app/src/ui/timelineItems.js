@@ -6,7 +6,9 @@ import { el } from './elementBuilder.js';
 export const BAR_HEIGHT = { clips: 56, layers: 34, songs: 38 };
 const MAX_TILES = 90;
 const MAX_WAVE_PIXELS = 4096;
-const STAR_INSET = 12;
+const STAR = { reach: 15, least: 4 };
+const SHOWS_LENGTH = new Set(['video', 'image', 'card']);
+const LENGTH_LABEL = { start: 4, width: 44, besideStar: 13 };
 const GRIP = { width: 18, least: 8, reach: 40 };
 
 export function squareStill(still, side) {
@@ -61,24 +63,41 @@ const placed = new WeakMap();
 function buildParts(node) {
   const content = el('div', { className: 'bar-content' });
   const grips = ['start', 'end'].map((side) => el('span', { className: `grip ${side}`, 'data-grip': side }));
+  const length = el('span', { className: 'bar-length', 'aria-hidden': 'true' });
   node.append(content);
-  return { content, grips, marks: [] };
+  return { content, grips, length, marks: [] };
 }
 
-const starPlace = (share) => `clamp(min(${STAR_INSET}px, 50%), ${(share * 100).toFixed(4)}%, max(100% - ${STAR_INSET}px, 50%))`;
+const reachOf = (gap, toEdge) => Math.min(STAR.reach, Math.max(gap / 2, STAR.least), toEdge + STAR.least);
 
-function paintMarks(node, parts, item, shown) {
-  const times = !shown || !item.keys ? []
-    : [...new Set(PROPERTIES.flatMap((prop) => visibleKeys(item, prop).map((k) => Math.round(k.t * 1000) / 1000)))].sort((a, b) => a - b);
+export function starReach(places, i, width) {
+  const x = places[i];
+  return [reachOf(x - (places[i - 1] ?? -Infinity), x), reachOf((places[i + 1] ?? Infinity) - x, width - x)];
+}
+
+const starTimes = (item) =>
+  [...new Set(PROPERTIES.flatMap((prop) => visibleKeys(item, prop).map((k) => Math.round(k.t * 1000) / 1000)))].sort((a, b) => a - b);
+
+export function clearOfStars(places, width) {
+  const { start, width: wide, besideStar } = LENGTH_LABEL;
+  const free = places.reduce((from, x) => (x + besideStar > from && x - besideStar < from + wide ? x + besideStar : from), start);
+  return free + wide > width ? null : free;
+}
+
+function paintMarks(node, parts, item, times, zoom) {
   while (parts.marks.length > times.length) parts.marks.pop().remove();
   while (parts.marks.length < times.length) {
     const mark = el('button', { type: 'button', className: 'key-mark' });
     parts.marks.push(mark);
     node.append(mark);
   }
+  const places = times.map((t) => t * zoom);
   times.forEach((t, i) => {
     const mark = parts.marks[i];
-    const place = starPlace(t / item.duration);
+    const place = `${((t / item.duration) * 100).toFixed(4)}%`;
+    const [before, after] = starReach(places, i, item.duration * zoom);
+    mark.style.setProperty('--reach-before', `${before.toFixed(1)}px`);
+    mark.style.setProperty('--reach-after', `${after.toFixed(1)}px`);
     if (mark.dataset.keyTime !== String(t)) {
       mark.dataset.keyTime = t;
       mark.setAttribute('aria-label', `Keyframe at ${(wholeTenths(t) / 10).toFixed(1)} seconds`);
@@ -123,10 +142,16 @@ export function paintBar(node, { item, lane, details, stillOf, zoom, selected, n
   if (selected !== parts.selected) {
     parts.selected = selected;
     if (selected) node.append(...parts.grips); else parts.grips.forEach((grip) => grip.remove());
+    if (selected && SHOWS_LENGTH.has(item.kind)) parts.content.after(parts.length); else parts.length.remove();
   }
-  paintMarks(node, parts, item, selected);
+  parts.length.textContent = `${Math.max(0.1, item.duration).toFixed(1)}s`;
+  const times = selected ? starTimes(item) : [];
+  paintMarks(node, parts, item, times, zoom);
+  const labelStart = clearOfStars(times.map((t) => t * zoom), item.duration * zoom);
+  parts.length.classList.toggle('under', labelStart === null);
+  node.style.setProperty('--length-start', `${labelStart ?? 0}px`);
   const { duration, trimStart, speed, ramp, text, pages, card, mediaId } = item;
-  const stamp = near ? JSON.stringify([zoom, duration, trimStart, speed, ramp, text, pages, card, mediaId, item.effects?.map(({ span }) => span), Boolean(stillOf(0)), details?.name]) : 'far';
+  const stamp = near ? JSON.stringify([zoom, duration, trimStart, speed, ramp, text, pages, card, mediaId, item.effects?.map(({ span }) => span), stillOf(0)?.url.length, details?.name]) : 'far';
   if (parts.stamp === stamp && parts.beats === details?.beats) return;
   parts.stamp = stamp;
   parts.beats = details?.beats;

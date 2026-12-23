@@ -29,9 +29,9 @@ export function createLinkPanel(app) {
     if (!item()) return;
     const leaders = possibleLeaders(store.project, id);
     const leader = leaders.find((layer) => layer.id === item().link?.id);
-    hint.textContent = !leaders.length ? 'Add another layer first. Then this one can follow it.'
-      : leader ? 'Move, turn or resize the other layer and this one moves with it. You can still animate this one too.'
-        : 'Pick a layer to follow, like a hand that follows an arm.';
+    hint.textContent = !leaders.length ? 'Add another overlay or some text first. Then this one can follow it.'
+      : leader ? 'Move, turn or resize the other one and this one moves with it. You can still animate this one too.'
+        : 'Pick what to follow, like a hand that follows an arm.';
     row.hidden = !leaders.length;
     const stamp = JSON.stringify([leaders.map((layer) => [layer.id, layer.text, layer.mediaId]), item().link?.id]);
     if (stamp === shown) return;

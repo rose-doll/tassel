@@ -2,20 +2,43 @@ import { usedMediaIds } from '../core/projectMedia.js';
 import { soundWindows } from '../core/soundPlan.js';
 import { projectDatabase } from '../storage/projectDatabase.js';
 import { createSignal } from '../state/changeSignal.js';
+import { isBlankStrip, stripFromFootage } from './filmStrip.js';
 import { beatsOf, importMedia, outlineOf } from './mediaImport.js';
 import { createSoundShelf } from './soundShelf.js';
 
 export function createMediaLibrary() {
   const loaded = new Map();
   const signal = createSignal();
+  const mended = createSignal();
+  let closed = false;
   const sounds = createSoundShelf((id) => loaded.get(id)?.audioBlob ?? null);
 
   function adopt(record) {
     loaded.set(record.id, { ...record, url: URL.createObjectURL(record.blob), picture: null });
   }
 
+  async function mendStrips(project) {
+    for (const details of Object.values(project.media)) {
+      const entry = loaded.get(details.id);
+      if (details.kind !== 'video' || !entry?.strip) continue;
+      try {
+        if (!(await isBlankStrip(entry.strip))) continue;
+        const strip = await stripFromFootage(entry.blob, details);
+        if (closed) return;
+        entry.strip = strip;
+        mended.notify(details.id);
+        signal.notify(details.id);
+      } catch (error) {
+        console.warn('The small pictures of a clip could not be made again', error);
+      }
+      if (closed) return;
+    }
+  }
+
   return {
     subscribe: signal.subscribe,
+    onStripMended: mended.subscribe,
+    mendStrips,
     async open(project) {
       const missing = [];
       await Promise.all(Object.values(project.media).map(async (details) => {
@@ -66,6 +89,8 @@ export function createMediaLibrary() {
     findBeats: (id) => beatsOf(loaded.get(id).audioBlob),
     loadSounds: sounds.load,
     destroy() {
+      closed = true;
+      mended.clear();
       sounds.clear();
       loaded.forEach(({ url }) => URL.revokeObjectURL(url));
       loaded.clear();

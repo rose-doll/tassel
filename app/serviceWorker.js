@@ -1,4 +1,4 @@
-const VERSION = '3b915088c612';
+const VERSION = '0406157f8146';
 const CACHE = `tassel-app-${VERSION}`;
 const LETTERS = 'tassel-letters';
 const FILE_LIST = './offline-files.json';

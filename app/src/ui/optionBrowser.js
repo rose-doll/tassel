@@ -9,7 +9,7 @@ const ALL = 'all';
 const LOVED = 'loved';
 const RECENT = 'recent';
 
-export function openOptionBrowser({ title, placeholder, list, groups, favourites, isOn, choose, draw, extra, remove, pictures = false, surprise = false, skipSurprise = null, footer = null, remember = true }) {
+export function openOptionBrowser({ title, placeholder, list, groups, favourites, isOn, choose, draw, extra, remove, pictures = false, surprise = false, skipSurprise = null, footer = null, remember = true, noResults = 'No results. Try another word.' }) {
   return new Promise((resolve) => {
     let group = ALL;
     const search = el('input', { type: 'search', placeholder, 'aria-label': placeholder, enterkeyhint: 'search', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false' });
@@ -57,7 +57,7 @@ export function openOptionBrowser({ title, placeholder, list, groups, favourites
       grid.replaceChildren(...tiles.map((each) => each.node));
       flashNote.hidden = !options.some(({ flashing }) => flashing);
       empty.hidden = options.length > 0;
-      empty.textContent = search.value.trim() ? 'No results. Try another word.'
+      empty.textContent = search.value.trim() ? noResults
         : group === LOVED ? 'Tap a heart to add it to your favourites.' : group === RECENT ? 'The ones you use will show here.' : groups.find(({ id }) => id === group)?.empty ?? 'Nothing here yet.';
     }
 

@@ -9,6 +9,7 @@ import { createRecordPanel } from './recordPanel.js';
 import { createCardPanel } from './cardPanel.js';
 import { createCutoutPanel } from './cutoutPanel.js';
 import { createEffectsPanel } from './effectsPanel.js';
+import { createFiltersPanel } from './filtersPanel.js';
 import { createFitPanel } from './fitPanel.js';
 import { createFlipbookPanel } from './flipbookPanel.js';
 import { createLinkPanel } from './linkPanel.js';
@@ -21,10 +22,10 @@ import { createTransitionsPanel } from './transitionsPanel.js';
 
 const PANELS = {
   card: createCardPanel, flipbook: createFlipbookPanel, link: createLinkPanel,
-  beat: createBeatPanel, cutout: createCutoutPanel, dance: createDancePanel, record: createRecordPanel, animate: createAnimatePanel, effects: createEffectsPanel, transitions: createTransitionsPanel, speed: createSpeedPanel,
+  beat: createBeatPanel, cutout: createCutoutPanel, dance: createDancePanel, record: createRecordPanel, animate: createAnimatePanel, effects: createEffectsPanel, filters: createFiltersPanel, transitions: createTransitionsPanel, speed: createSpeedPanel,
   volume: createSoundPanel, lyrics: createLyricsPanel, fit: createFitPanel, text: createTextPanel, setup: createSetupPanel,
 };
-const NEEDS_ITEM = new Set(['card', 'flipbook', 'link', 'beat', 'cutout', 'dance', 'record', 'animate', 'effects', 'speed', 'volume', 'fit', 'text']);
+const NEEDS_ITEM = new Set(['card', 'flipbook', 'link', 'beat', 'cutout', 'dance', 'record', 'animate', 'effects', 'filters', 'speed', 'volume', 'fit', 'text']);
 
 export function createPanelHost(app, actions) {
   const { store, session, player } = app;

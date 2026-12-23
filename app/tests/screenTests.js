@@ -1,6 +1,7 @@
 import { waysToKeep } from '../src/core/waysToKeep.js';
 import { attachBackButton } from '../src/ui/backButton.js';
 import { hasDialog, showDialog, stepBackFromDialog } from '../src/ui/dialogStack.js';
+import { openMenu } from '../src/ui/menuDialog.js';
 import { createExportWatch } from '../src/ui/exportWatch.js';
 import { attachScreenAwake } from '../src/ui/screenAwake.js';
 import { same, test, report } from './testRunner.js';
@@ -67,6 +68,16 @@ test('a back press goes to the window that is still open, not one that just clos
   stepBackFromDialog();
   under.close();
   same([asked, hasDialog(), stepBackFromDialog()], [['over', 'under'], false, false]);
+});
+test('lifting the finger that opened a menu picks nothing', async () => {
+  const chosen = openMenu({ label: 'Test menu', actions: [{ id: 'first', icon: 'copy', label: 'First' }] });
+  const row = document.querySelector('dialog[aria-label="Test menu"] .menu-row');
+  row.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
+  await wait(30);
+  same(row.isConnected && row.closest('dialog').open, true);
+  row.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+  row.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
+  same(await chosen, 'first');
 });
 test('the screen is held while showing, and again on coming back', async () => {
   const page = createPage();

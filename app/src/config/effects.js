@@ -1,20 +1,21 @@
 import { COLOUR } from './effects/colour.js';
 import { DRAWINGS } from './effects/drawings.js';
 import { FILTERS } from './effects/filters.js';
+import { GRADES } from './effects/grades.js';
 import { HITS } from './effects/hits.js';
 import { LOOKS } from './effects/looks.js';
 
 export const EFFECT_GROUPS = [
   { id: 'hits', label: 'Hits', onBeat: true },
   { id: 'looks', label: 'Looks', shared: true },
-  { id: 'filters', label: 'Filters', shared: true },
+  { id: 'filters', label: 'Filters' },
   { id: 'art', label: 'For drawings' },
   { id: 'colour', label: 'Colour', shared: true, sliders: true },
 ];
 
-export const POPULAR_EFFECTS = ['jumpyFilm', 'lightLeak', 'pendulum', 'edges', 'shake', 'glow', 'zoomHit', 'split', 'petals', 'flash', 'glitch', 'colourOutline'];
+export const POPULAR_EFFECTS = ['filmJump', 'lightLeak', 'pendulum', 'edges', 'wobble', 'shake', 'glow', 'zoomHit', 'split', 'petals', 'flash', 'glitch', 'colourOutline'];
 
-export const EFFECTS = [...HITS, ...LOOKS, ...FILTERS, ...DRAWINGS, ...COLOUR];
+export const EFFECTS = [...HITS, ...LOOKS, ...FILTERS, ...GRADES, ...DRAWINGS, ...COLOUR];
 
 export const NEUTRAL = 0.5;
 export const SHARED_EFFECTS = new Set(EFFECTS
@@ -22,5 +23,13 @@ export const SHARED_EFFECTS = new Set(EFFECTS
 
 const BY_ID = new Map(EFFECTS.map((effect) => [effect.id, effect]));
 export const CUTTING_EFFECTS = new Set(['cutWhite', 'cutGreen', 'cutColour']);
+
+export const FILTER_FAMILIES = [
+  { id: 'everyday', label: 'Everyday' }, { id: 'anime', label: 'Anime' }, { id: 'film', label: 'Film' }, { id: 'warm', label: 'Warm' }, { id: 'cool', label: 'Cool' },
+  { id: 'soft', label: 'Soft' }, { id: 'night', label: 'Night' }, { id: 'bold', label: 'Bold' }, { id: 'ink', label: 'Black and white' }, { id: 'oneColour', label: 'One colour' },
+];
+export const POPULAR_FILTERS = ['clear', 'tealOrange', 'blueSkies', 'cinema', 'golden', 'nineties', 'cherryBlossom', 'battle', 'strongBlack', 'moonlight', 'purpleNight', 'pastel', 'crimson', 'instant', 'afterSchool', 'cityLights', 'onlyRed', 'candy'];
+export const FILTER_LIST = [...GRADES, ...FILTERS].map((filter) => ({ ...filter, group: filter.family }));
+export const FILTER_TYPES = new Set(FILTER_LIST.map(({ id }) => id));
 
 export const findEffect = (id) => BY_ID.get(id);

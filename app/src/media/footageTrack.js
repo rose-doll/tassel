@@ -1,5 +1,6 @@
 import { ALL_FORMATS, BlobSource, CanvasSink, EncodedPacketSink, Input } from 'mediabunny';
 import { APP } from '../config/appConfig.js';
+import { createVideoWaker } from './videoWaking.js';
 
 const LOAD_LIMIT_MS = 5000;
 const LABELS = ['primaries', 'transfer', 'matrix'];
@@ -8,6 +9,7 @@ const isLabelled = (colours) => LABELS.every((label) => colours?.[label]);
 async function coloursOnScreen(blob) {
   const url = URL.createObjectURL(blob);
   const video = Object.assign(document.createElement('video'), { muted: true, playsInline: true, preload: 'auto' });
+  const waker = createVideoWaker(video);
   let timer = 0;
   try {
     await new Promise((resolve, reject) => {
@@ -25,6 +27,7 @@ async function coloursOnScreen(blob) {
     return null;
   } finally {
     clearTimeout(timer);
+    waker.destroy();
     video.removeAttribute('src');
     video.load();
     URL.revokeObjectURL(url);

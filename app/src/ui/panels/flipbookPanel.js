@@ -9,7 +9,7 @@ import { ACCEPT, pickFiles } from '../filePicker.js';
 import { itemContext } from './panelContext.js';
 
 const LONGER = 'Drag the ends of its bar to play it for longer.';
-const PLAYS_ON = 'It lasts until the layers on top of it finish. Drag the ends of its bar to change that.';
+const PLAYS_ON = 'It lasts until the overlays on top of it finish. Drag the ends of its bar to change that.';
 const TABS = [{ id: 'play', label: 'Play' }, { id: 'order', label: 'Order' }];
 
 export function createFlipbookPanel(app) {

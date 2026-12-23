@@ -3,6 +3,7 @@ import { beatBefore, drawnPose, momentOf, repeatedMoment, startsOver, surroundin
 import { applyMotionPreset, canRepeat, clearKeys, copyKeys, hasKeyAt, keySpan, pasteKeys, setValue, toggleKey, toggleKeysAt, valueAt, withRepeat } from '../src/core/keyframes.js';
 import { MOTION_PRESETS } from '../src/config/motionPresets.js';
 import * as model from '../src/core/projectModel.js';
+import { curveAt, withCurveAt } from '../src/core/curveCopying.js';
 import { splitItem } from '../src/core/projectEdits.js';
 import { pasteAt } from '../src/core/keyframePasting.js';
 import { playedOut } from '../src/core/playedOut.js';
@@ -15,6 +16,18 @@ const text = (more = {}) => ({ ...model.createText('a', 0), duration: 6, ...more
 const when = (beats, startsAt = 0) => ({ beats, startsAt });
 const beats = [1, 1.5, 2, 2.5, 3];
 
+test('a copied curve changes how the next star is reached, and nothing else', () => {
+  const [bent, hold] = [{ kind: 'bezier', p: [0.9, 0, 0.1, 1] }, { kind: 'hold' }];
+  const from = text({ keys: { position: [{ ...key(0, [0, 0]), ease: bent }, key(2, [1, 0])], scale: [key(1, [1])] } });
+  same([curveAt(from, 0, 'position'), curveAt(from, 2, 'scale'), curveAt(from, 1, 'scale')], [bent, bent, null]);
+  const onto = text({ keys: { position: [key(0, [0, 0]), key(1, [1, 0]), key(3, [0, 0])], scale: [key(1, [1]), key(3, [2])], opacity: [key(3, [0])] } });
+  const pasted = withCurveAt(onto, 1, hold);
+  same(pasted.keys.position.map(({ ease }) => ease.kind), ['bezier', 'hold', 'bezier']);
+  same(pasted.keys.scale.map(({ ease }) => ease.kind), ['hold', 'bezier']);
+  const poses = (item) => Object.values(item.keys).flat().map(({ t, v }) => [t, v]);
+  same(poses(pasted), poses(onto));
+  same(withCurveAt(onto, 3, hold).keys.opacity, onto.keys.opacity);
+});
 test('beats are counted from the first, and a steady one stands in for no song', () => {
   same([beatBefore(beats, 0.9, 1), beatBefore(beats, 2.6, 2).turn, beatBefore(beats, 9, 1).gap], [null, 1, Infinity]);
   near(beatBefore(beats, 2.6, 2).since, 0.6);

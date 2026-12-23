@@ -2,9 +2,11 @@ import { bindTexture, createTarget, createTexture, drawPass, openContext, upload
 import { createPassLibrary } from '../src/render/passLibrary.js';
 import { setEffect } from '../src/render/effectSettings.js';
 import { loadTransitions } from '../src/render/transitionCollection.js';
-import { EFFECTS, EFFECT_GROUPS, NEUTRAL, POPULAR_EFFECTS, findEffect } from '../src/config/effects.js';
+import { EFFECTS, EFFECT_GROUPS, FILTER_FAMILIES, FILTER_LIST, NEUTRAL, POPULAR_EFFECTS, POPULAR_FILTERS, findEffect } from '../src/config/effects.js';
 import { BLEND_MODES } from '../src/config/blendModes.js';
 import { POPULAR_TRANSITIONS, TRANSITIONS } from '../src/config/transitions.js';
+import { searchOptions } from '../src/core/optionSearch.js';
+import { clearOfStars, starReach } from '../src/ui/timelineItems.js';
 import { same, test, report } from './testRunner.js';
 
 const SIDE = 48;
@@ -50,5 +52,36 @@ test('names and popular choices all exist, once each', async () => {
   same([new Set(every.map(({ id }) => id)).size, new Set(EFFECTS.map(({ id }) => id)).size], [every.length, EFFECTS.length]);
   same([POPULAR_EFFECTS.filter((id) => !findEffect(id)), POPULAR_TRANSITIONS.filter((id) => !every.some((one) => one.id === id))], [[], []]);
   same(every.filter(({ group }) => !groups.some(({ id }) => id === group)).map(({ id }) => id), []);
+});
+test('every filter sits in a family, and the first ones shown exist', () => {
+  const families = new Set(FILTER_FAMILIES.map(({ id }) => id));
+  same(FILTER_LIST.filter(({ group }) => !families.has(group)).map(({ id }) => id), []);
+  same(POPULAR_FILTERS.filter((id) => !FILTER_LIST.some((filter) => filter.id === id)), []);
+  same(new Set(FILTER_LIST.map(({ label }) => label)).size, FILTER_LIST.length);
+});
+test('filters are found by the words people use', () => {
+  const found = (typed) => searchOptions(FILTER_LIST, typed);
+  same(['vhs', 'aesthetic', 'vintage', 'anime'].filter((typed) => found(typed).length < 2), []);
+  same(['sepia', 'instant', 'oldPhoto', 'faded'].filter((id) => !found('vintage').some((one) => one.id === id)), []);
+  same(found('b&w').filter(({ group }) => !['ink', 'oneColour'].includes(group)).map(({ id }) => id), []);
+});
+test('stars close together or beside an edge share the space to press them', () => {
+  same([starReach([60], 0, 120), starReach([0, 10], 0, 120), starReach([0, 10], 1, 120), starReach([40, 42], 1, 42)], [[15, 15], [4, 5], [5, 15], [4, 4]]);
+});
+
+test('the length of a clip is written beside its stars, not over them', () => {
+  same([clearOfStars([], 200), clearOfStars([0], 200), clearOfStars([0, 60], 200), clearOfStars([100], 200), clearOfStars([0], 40)], [4, 13, 73, 4, null]);
+});
+test('a filter at nothing leaves the picture alone, and see-through parts stay see-through', () => {
+  same(FILTER_LIST.filter((filter) => apart(drawn(filter, 0), plain) > 1).map(({ id }) => id), []);
+  const holed = Object.assign(document.createElement('canvas'), size);
+  const holedTexture = createTexture(gl);
+  uploadSource(gl, holedTexture, holed);
+  same(FILTER_LIST.filter((filter) => {
+    const pixels = new Uint8Array(SIDE * SIDE * 4);
+    drawPass(gl, passes.effect(filter.id), target, size, (at) => setEffect(gl, at, { texture: holedTexture, size, time: 1.3, effect: filter, amount: 1 }));
+    gl.readPixels(0, 0, SIDE, SIDE, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+    return pixels.some((value) => value > 0);
+  }).map(({ id }) => id), []);
 });
 report();

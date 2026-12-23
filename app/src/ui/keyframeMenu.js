@@ -1,4 +1,5 @@
 import { copyKeys, hasKeyAt, isAnimated, keyAt, PROPERTIES, removeKeysAt, toggleKey, toggleKeysAt } from '../core/keyframes.js';
+import { curveAt, withCurveAt } from '../core/curveCopying.js';
 import { pasteAt } from '../core/keyframePasting.js';
 import { momentOf } from '../core/itemMotion.js';
 import { updateItem } from '../core/projectEdits.js';
@@ -13,6 +14,7 @@ const PASTED_WITHIN = 'This move repeats, so the keyframes were added to the rep
 const PASTED_LONGER = 'Keyframes pasted. The repeating part is now longer to fit them.';
 const SAME_MOMENT = 1 / 60;
 const COPIED = 'Copied. Move the red line, then tap Paste.';
+const CURVE_COPIED = 'Curve copied. Hold another star, or open Curve, to paste it.';
 
 export function tapStar({ store, notices }, id, t, prop = null) {
   const { item } = findItem(store.project, id);
@@ -43,16 +45,29 @@ export function pasteOnto({ store, player, keyClipboard, notices }, id) {
   notices.say(pasted.longer ? PASTED_LONGER : pasted.moved ? PASTED_WITHIN : PASTED);
 }
 
+export function copyCurve({ keyClipboard, notices }, ease) {
+  keyClipboard.holdCurve(ease);
+  notices.say(CURVE_COPIED);
+}
+
 export async function openKeyframeMenu(app, { id, t }) {
+  const ease = curveAt(findItem(app.store.project, id).item, t, app.session.state.property);
   const choice = await openMenu({ label: 'Keyframe', actions: [
     { id: 'copy', icon: 'copy', label: 'Copy this keyframe' },
     { id: 'all', icon: 'copyAll', label: 'Copy all keyframes here' },
     app.keyClipboard.held && { id: 'paste', icon: 'paste', label: 'Paste at the red line' },
+    ease && { id: 'copyCurve', icon: 'curve', label: 'Copy its curve' },
+    ease && app.keyClipboard.curve && { id: 'pasteCurve', icon: 'curve', label: 'Paste the curve here' },
     { id: 'remove', icon: 'trash', label: 'Delete this keyframe', sound: 'remove' },
   ].filter(Boolean) });
   if (!findItem(app.store.project, id)) return;
   if (choice === 'copy') copyFrom(app, id, t);
   if (choice === 'all') copyFrom(app, id);
   if (choice === 'paste') pasteOnto(app, id);
+  if (choice === 'copyCurve') copyCurve(app, ease);
+  if (choice === 'pasteCurve') {
+    app.store.apply((project) => updateItem(project, id, (it) => withCurveAt(it, t, app.keyClipboard.curve)));
+    app.notices.say('Curve pasted for every move at this keyframe.');
+  }
   if (choice === 'remove') app.store.apply((project) => updateItem(project, id, (it) => removeKeysAt(it, t)));
 }

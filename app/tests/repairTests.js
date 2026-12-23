@@ -1,4 +1,6 @@
 import { createProject } from '../src/core/projectModel.js';
+import { isBlankStrip, plainStrip } from '../src/media/filmStrip.js';
+import { createMediaLibrary } from '../src/media/mediaLibrary.js';
 import { packBackup } from '../src/storage/backupFile.js';
 import { backUp, restore } from '../src/storage/editBackup.js';
 import { projectDatabase } from '../src/storage/projectDatabase.js';
@@ -11,6 +13,28 @@ const textOf = async (id, part = 'blob') => (await projectDatabase.loadMedia(id)
 const holding = (ids, text) => Object.fromEntries(ids.map((id) => [`${id}/blob`, new Blob([text])]));
 const putAway = (projects) => Promise.all(projects.map((project) => projectDatabase.deleteProject(project)));
 
+test('a clip saved with black small pictures gets real ones when its edit opens, and its file is left alone', async () => {
+  const answer = await fetch('./tests/media/a.mp4');
+  if (!answer.ok) return;
+  const id = fileId();
+  const details = { id, kind: 'video', name: 'a', width: 1280, height: 720, duration: 3 };
+  const project = { ...editWith('Black clips'), media: { [id]: details } };
+  await projectDatabase.saveMedia({ id, blob: await answer.blob(), strip: plainStrip(details), audioBlob: null });
+  await projectDatabase.saveProject(project);
+  const library = createMediaLibrary();
+  try {
+    await library.open(project);
+    const told = [];
+    library.onStripMended((mended) => told.push(mended));
+    const before = await isBlankStrip(library.stripOf(id));
+    await library.mendStrips(project);
+    same([before, await isBlankStrip(library.stripOf(id)), told], [true, false, [id]]);
+    same(await isBlankStrip((await projectDatabase.loadMedia(id)).strip), true);
+  } finally {
+    library.destroy();
+    await putAway([project]);
+  }
+});
 test('opening a backup repairs files that can no longer be read, and leaves readable ones', async () => {
   const [lost, unfit, silent, fine] = Array.from({ length: 4 }, () => fileId());
   const ids = [lost, unfit, silent, fine];

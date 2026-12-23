@@ -8,7 +8,14 @@ const PEEK_INSET = 0.03;
 const TAP_SLOP = 4;
 const HOLD_MS = 330;
 const HOLD_SLOP = 8;
+const HELD_STAR_SLOP = 12;
 const SIDEWAYS = 14;
+const SAME_TIME = 0.001;
+
+function touchedPart(event, bar) {
+  const exact = document.elementFromPoint(event.clientX, event.clientY);
+  return exact && bar.contains(exact) ? exact : event.target;
+}
 
 export function attachTimelineGestures(scroller, app, { frame, clipTop, rowHeight, onHoldKey }) {
   const { store, player, session, sounds } = app;
@@ -25,25 +32,34 @@ export function attachTimelineGestures(scroller, app, { frame, clipTop, rowHeigh
     if (!bar || drag || carried) return;
     if (hold) { letGoOfHold(); return; }
     const { item, lane } = findItem(store.project, bar.dataset.item);
-    const grip = event.target.closest('[data-grip]')?.dataset.grip;
-    const star = event.target.closest('[data-key-time]');
+    const part = touchedPart(event, bar);
+    const grip = part.closest('[data-grip]')?.dataset.grip;
+    const star = part.closest('[data-key-time]');
     const mode = grip ?? (star ? 'key' : lane !== 'clips' && item.id === session.state.selectedId ? 'move' : null);
     const press = { bar, item, lane, x: event.clientX, y: event.clientY, pointerId: event.pointerId, at: event.timeStamp };
     if (mode) {
       event.preventDefault();
       startDrag(press, mode, star && Number(star.dataset.keyTime));
-      if (mode === 'key') drag.menu = setTimeout(openStar, HOLD_MS);
+      if (mode === 'key') drag.menu = setTimeout(liftStar, HOLD_MS, star);
     } else {
       hold = { ...press, timer: setTimeout(pickUp, HOLD_MS) };
     }
   }
 
-  function openStar() {
+  function liftStar(star) {
     if (!drag || drag.moved) return;
-    const { id, keyTime } = drag;
-    drag = null;
+    drag.star = star;
+    star.classList.add('lifted');
+    sounds.play('snap');
     ignoreClick = true;
-    onHoldKey({ id, t: keyTime });
+  }
+
+  function keepLifted() {
+    const reached = [...drag.bar.querySelectorAll('.key-mark')].find((mark) => Math.abs(Number(mark.dataset.keyTime) - drag.reached) < SAME_TIME);
+    if (!reached || reached === drag.star) return;
+    drag.star.classList.remove('lifted');
+    reached.classList.add('lifted');
+    drag.star = reached;
   }
 
   function startDrag({ bar, item, lane, x, y, pointerId, at }, mode, keyTime) {
@@ -118,9 +134,13 @@ export function attachTimelineGestures(scroller, app, { frame, clipTop, rowHeigh
     if (hold && Math.hypot(event.clientX - hold.x, event.clientY - hold.y) > HOLD_SLOP) letGoOfHold();
     if (!drag || event.pointerId !== drag.pointerId) return;
     if (!findItem(store.project, drag.id)) { end(event); return; }
-    const pixels = event.clientX - drag.x;
+    let pixels = event.clientX - drag.x;
     const down = drag.mode === 'move' ? event.clientY - drag.y : 0;
-    if (!drag.moved && Math.hypot(pixels, down) < TAP_SLOP) return;
+    if (!drag.moved && Math.hypot(pixels, down) < (drag.star ? HELD_STAR_SLOP : TAP_SLOP)) return;
+    if (!drag.moved && drag.star) {
+      drag.x += Math.sign(pixels) * HELD_STAR_SLOP;
+      pixels = event.clientX - drag.x;
+    }
     if (!drag.moved) {
       clearTimeout(drag.menu);
       drag.bar.setPointerCapture(event.pointerId);
@@ -131,6 +151,7 @@ export function attachTimelineGestures(scroller, app, { frame, clipTop, rowHeigh
     if (Math.abs(pixels) > Math.max(Math.abs(down), TAP_SLOP) || Math.abs(pixels) > SIDEWAYS) drag.sideways = true;
     const next = plan(pixels / session.state.zoom, Math.round(down / rowHeight));
     store.apply(() => next, drag.step);
+    if (drag.star) keepLifted();
     if (drag.mode === 'move' || drag.lane === 'songs') return;
     const start = startOf(next, drag.id);
     const { duration } = findItem(next, drag.id).item;
@@ -145,13 +166,15 @@ export function attachTimelineGestures(scroller, app, { frame, clipTop, rowHeigh
       carried = null;
     }
     if (drag?.pointerId !== event.pointerId) return;
-    const { bar, id } = drag;
+    const { bar, id, star, moved, keyTime } = drag;
     clearTimeout(drag.menu);
     bar.classList.remove('dragging');
+    star?.classList.remove('lifted');
     drag = null;
     store.endStep();
     player.peek(null);
     if (ignoreClick) session.select(id);
+    if (star && !moved && event.type === 'pointerup') onHoldKey({ id, t: keyTime });
   }
 
   function onClick(event) {
@@ -165,7 +188,7 @@ export function attachTimelineGestures(scroller, app, { frame, clipTop, rowHeigh
   function pinchStart(event) {
     if (event.touches.length !== 2) return;
     letGoOfHold();
-    if (drag && !drag.moved) { clearTimeout(drag.menu); drag = null; }
+    if (drag && !drag.moved) { clearTimeout(drag.menu); drag.star?.classList.remove('lifted'); drag = null; }
     pinch = { spread: spread(event.touches), zoom: session.state.zoom };
   }
   function onTouchMove(event) {

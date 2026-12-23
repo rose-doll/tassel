@@ -2,6 +2,8 @@ import { footageWindow, freezeAt, isBackwards, playBackwards, playForwards, repl
 import { createClip, createProject } from '../src/core/projectModel.js';
 import { layoutClips, projectDuration, sceneAt, sourceTimeAt } from '../src/core/timelineMath.js';
 import { soundWindows } from '../src/core/soundPlan.js';
+import { isBlankStrip, plainStrip, stripFromFootage } from '../src/media/filmStrip.js';
+import { createVideoWaker } from '../src/media/videoWaking.js';
 import { grabFrame } from '../src/media/frameGrab.js';
 import { reverseVideo } from '../src/media/videoReverser.js';
 import { soundExcerpt } from '../src/media/soundExcerpt.js';
@@ -64,6 +66,57 @@ test('a replaced clip never plays its old footage', async () => {
   pool.destroy();
   Object.values(urls).forEach((url) => URL.revokeObjectURL(url));
   same(widths, [1280, 720]);
+});
+test('small pictures can be made without a player, and black ones are noticed', async () => {
+  const answer = await fetch('./tests/media/a.mp4');
+  if (!answer.ok) return;
+  const details = { width: 1280, height: 720, duration: 3 };
+  const strip = await stripFromFootage(await answer.blob(), details);
+  same([strip.count, await isBlankStrip(strip), await isBlankStrip(plainStrip(details))], [3, false, true]);
+});
+test('a video is played once to get its picture, and a refusal is not waited on', async () => {
+  const pretend = (play) => Object.assign(new EventTarget(), { paused: true, play });
+  let settled = 0;
+  let plays = 0;
+  const willing = pretend(async () => { plays += 1; });
+  const waker = createVideoWaker(willing, () => { settled += 1; });
+  willing.dispatchEvent(new Event('loadedmetadata'));
+  same(waker.waking, true);
+  await new Promise((resolve) => { setTimeout(resolve, 5); });
+  same([waker.waking, plays, settled], [false, 1, 1]);
+  willing.dispatchEvent(new Event('loadedmetadata'));
+  waker.cancel();
+  await new Promise((resolve) => { setTimeout(resolve, 5); });
+  same([waker.waking, settled], [false, 1]);
+  waker.destroy();
+  willing.dispatchEvent(new Event('loadedmetadata'));
+  same(plays, 2);
+  const refusing = pretend(() => Promise.reject(new DOMException('no', 'AbortError')));
+  const other = createVideoWaker(refusing);
+  refusing.dispatchEvent(new Event('loadedmetadata'));
+  await new Promise((resolve) => { setTimeout(resolve, 5); });
+  same(other.waking, false);
+  other.destroy();
+});
+test('a preview that falls behind near the end never jumps past the end', async () => {
+  const answer = await fetch('./tests/media/a.mp4');
+  if (!answer.ok) return;
+  const url = URL.createObjectURL(await answer.blob());
+  const pool = createVideoElementPool({ urlOf: () => url }, () => {}, () => {});
+  const pause = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
+  const player = [...document.querySelectorAll('.video-shelf')].at(-1);
+  const seconds = 5;
+  const base = withClip();
+  const project = { ...base, clips: [{ ...base.clips[0], duration: seconds }], media: { v: video('v', seconds) } };
+  for (let i = 0; i < 100 && !pool.frameOf(project.clips[0]); i += 1) { pool.sync(project, 0, false); await pause(30); }
+  const shown = player.querySelector('video');
+  const { get, set } = Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, 'currentTime');
+  const jumps = [];
+  Object.defineProperty(shown, 'currentTime', { get() { return get.call(this); }, set(t) { jumps.push(t); set.call(this, t); } });
+  for (const t of [3, 4.9]) { pool.sync(project, t, true); await pause(800); pool.sync(project, 1, true); await pause(800); }
+  pool.destroy();
+  URL.revokeObjectURL(url);
+  same([jumps.length > 1, jumps.filter((t) => t > seconds - 0.04)], [true, []]);
 });
 test('far apart parts of one long file are asked for separately', () => {
   const part = (trimStart) => ({ ...withClip().clips[0], id: `c${trimStart}`, trimStart, duration: 1.5 });

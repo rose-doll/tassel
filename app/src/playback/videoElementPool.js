@@ -1,9 +1,14 @@
 import { APP } from '../config/appConfig.js';
+import { createVideoWaker } from '../media/videoWaking.js';
 import { layoutClips, playbackRateAt, sourceTimeAt, transitionLength } from '../core/timelineMath.js';
 
 const WARM_UP_SECONDS = 1.2;
-const DRIFT_SECONDS = 0.14;
+const DRIFT_SECONDS = 0.35;
 const STILL_SECONDS = 0.02;
+const END_GAP_SECONDS = 0.05;
+const SEEK_GAP_MS = 700;
+const LONGEST_LEAD_SECONDS = 0.6;
+const PACE = { ignore: 0.04, perSecond: 2, most: 0.4, step: 0.1 };
 const RATE = { min: 0.0625, max: 8 };
 
 function videoWindows(project) {
@@ -24,6 +29,12 @@ function nearest(project, t) {
     .slice(0, APP.maxVideoPlayers);
 }
 
+function paceFor(behind) {
+  if (Math.abs(behind) < PACE.ignore) return 1;
+  const change = Math.min(Math.max(behind * PACE.perSecond, -PACE.most), PACE.most);
+  return 1 + Math.round(change / PACE.step) * PACE.step;
+}
+
 export function createVideoElementPool(media, onFrame, onBlocked) {
   const shelf = document.createElement('div');
   shelf.className = 'video-shelf';
@@ -34,9 +45,11 @@ export function createVideoElementPool(media, onFrame, onBlocked) {
   function createPlayer() {
     const video = document.createElement('video');
     Object.assign(video, { muted: true, playsInline: true, preload: 'auto' });
-    const player = { video, wanted: null, mediaId: null };
+    const player = { video, waker: createVideoWaker(video, onFrame), wanted: null, mediaId: null, soughtAt: -Infinity, lead: 0, timing: false };
     video.addEventListener('loadeddata', onFrame);
     video.addEventListener('seeked', () => {
+      if (player.timing) player.lead = Math.min((performance.now() - player.soughtAt) / 1000, LONGEST_LEAD_SECONDS);
+      player.timing = false;
       if (player.wanted !== null && video.paused && Math.abs(video.currentTime - player.wanted) > STILL_SECONDS) {
         video.currentTime = player.wanted;
       } else {
@@ -56,6 +69,7 @@ export function createVideoElementPool(media, onFrame, onBlocked) {
     const player = idle.pop() ?? createPlayer();
     player.wanted = null;
     player.mediaId = item.mediaId;
+    Object.assign(player, { soughtAt: -Infinity, lead: 0, timing: false });
     player.video.src = url;
     player.video.load();
     players.set(item.id, player);
@@ -65,6 +79,7 @@ export function createVideoElementPool(media, onFrame, onBlocked) {
   function release(id) {
     const player = players.get(id);
     player.wanted = null;
+    player.waker.cancel();
     player.video.pause();
     player.video.removeAttribute('src');
     player.video.load();
@@ -77,16 +92,27 @@ export function createVideoElementPool(media, onFrame, onBlocked) {
   function hold(player, target) {
     const { video } = player;
     player.wanted = target;
+    player.timing = false;
+    if (player.waker.waking) return;
     if (!video.paused) video.pause();
     if (!video.seeking && Math.abs(video.currentTime - target) > STILL_SECONDS) video.currentTime = target;
   }
 
-  function run(player, target, rate) {
+  function run(player, target, rate, end) {
     const { video } = player;
     player.wanted = null;
-    video.playbackRate = Math.min(Math.max(rate, RATE.min), RATE.max);
-    if (!video.seeking && Math.abs(video.currentTime - target) > DRIFT_SECONDS * Math.max(1, rate)) video.currentTime = target;
-    if (video.paused) video.play().catch((error) => { if (error.name === 'NotAllowedError') onBlocked(); });
+    const behind = target - video.currentTime;
+    const now = performance.now();
+    const seekNow = !video.seeking && Math.abs(behind) > DRIFT_SECONDS * Math.max(1, rate) && now - player.soughtAt > SEEK_GAP_MS;
+    if (seekNow) {
+      player.soughtAt = now;
+      player.timing = true;
+      video.currentTime = Math.min(target + player.lead * rate, end);
+    }
+    const pace = seekNow || video.seeking ? 1 : paceFor(behind / Math.max(1, rate));
+    const wantedRate = Math.min(Math.max(rate * pace, RATE.min), RATE.max);
+    if (Math.abs(video.playbackRate - wantedRate) > 0.005) video.playbackRate = wantedRate;
+    if (video.paused && !video.ended) video.play().catch((error) => { if (error.name === 'NotAllowedError') onBlocked(); });
   }
 
   return {
@@ -106,8 +132,8 @@ export function createVideoElementPool(media, onFrame, onBlocked) {
         const showing = t >= showFrom && t < showTo;
         const localT = (showing ? t : Math.max(t, showFrom)) - start;
         const target = sourceTimeAt(item, localT, duration);
-        const moving = localT >= 0 && localT < item.duration && target < duration - 0.05;
-        if (playing && showing && moving) run(player, target, playbackRateAt(item, localT)); else hold(player, target);
+        const moving = localT >= 0 && localT < item.duration && target < duration - END_GAP_SECONDS;
+        if (playing && showing && moving) run(player, target, playbackRateAt(item, localT), duration - END_GAP_SECONDS); else hold(player, target);
       }
     },
     frameOf(item) {
@@ -118,6 +144,7 @@ export function createVideoElementPool(media, onFrame, onBlocked) {
     rest: releaseAll,
     destroy() {
       releaseAll();
+      idle.forEach(({ waker }) => waker.destroy());
       idle.length = 0;
       shelf.remove();
     },

@@ -153,6 +153,7 @@ export function createTimelineView(app, { onAdd }) {
     node.classList.toggle('empty', !everything.length);
     add.hidden = !project.clips.length;
     follow();
+    keepLengthInView();
     reveal();
   }
 
@@ -178,8 +179,16 @@ export function createTimelineView(app, { onAdd }) {
     placedScroll = scroller.scrollLeft;
   }
 
+  function keepLengthInView() {
+    const { selectedId, zoom } = session.state;
+    if (!barNodes.has(selectedId) || !findItem(store.project, selectedId)) return;
+    const hidden = scroller.scrollLeft - viewWidth / 2 - startOf(store.project, selectedId) * zoom;
+    barNodes.get(selectedId).style.setProperty('--hidden-start', `${Math.max(0, hidden)}px`);
+  }
+
   function onScroll() {
     swing.nudge();
+    keepLengthInView();
     if (player.playing || Math.abs(scroller.scrollLeft - placedScroll) < 1.5) return;
     placedScroll = scroller.scrollLeft;
     player.seek(scroller.scrollLeft / session.state.zoom);
@@ -214,7 +223,7 @@ export function createTimelineView(app, { onAdd }) {
     reveal();
   });
   sizes.observe(scroller);
-  jobs.push(() => sizes.disconnect(), store.subscribe(redraw), session.subscribe(redraw), player.subscribe(follow),
+  jobs.push(() => sizes.disconnect(), store.subscribe(redraw), session.subscribe(redraw), player.subscribe(follow), media.onStripMended(redraw),
     attachTimelineGestures(scroller, app, {
       frame: node, clipTop: () => RULER_HEIGHT - scroller.scrollTop, rowHeight: BAR_HEIGHT.layers + ROW_GAP,
       onHoldKey: (star) => openKeyframeMenu(app, star),

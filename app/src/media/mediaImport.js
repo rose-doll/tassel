@@ -4,6 +4,7 @@ import { newId } from '../core/projectModel.js';
 import { detectBeats, loudnessPeaks } from '../core/beatDetection.js';
 import { extractAudio, soundLength } from './audioExtraction.js';
 import { isCutShort } from './fileCompleteness.js';
+import { plainStrip, stripFromFootage, stripFromPlayer } from './filmStrip.js';
 import { ImportProblem } from './importProblem.js';
 import { statedMp3Seconds } from './mp3Length.js';
 import { pictureFile } from './pictureFile.js';
@@ -11,8 +12,10 @@ import { canBeSaved } from './savingCheck.js';
 import { decodeSound, endsEarly } from './soundDecoding.js';
 
 const LOAD_LIMIT_MS = 90000;
+const HAS_PICTURE = 2;
+const PICTURE_PATIENCE_MS = 400;
 
-const waitFor = (target, event) => new Promise((resolve, reject) => {
+const waitFor = (target, event, limit = LOAD_LIMIT_MS) => new Promise((resolve, reject) => {
   const finish = (run) => {
     clearTimeout(timer);
     target.removeEventListener(event, onDone);
@@ -21,7 +24,7 @@ const waitFor = (target, event) => new Promise((resolve, reject) => {
   };
   const onDone = () => finish(resolve);
   const onError = () => finish(() => reject(new Error('This file could not be opened')));
-  const timer = setTimeout(onError, LOAD_LIMIT_MS);
+  const timer = setTimeout(onError, limit);
   target.addEventListener(event, onDone);
   target.addEventListener('error', onError);
   if (target.error) onError();
@@ -55,20 +58,23 @@ async function importImage(file, { asPage }) {
   }
 }
 
-async function filmStrip(video) {
-  const count = Math.min(APP.thumbsPerVideo, Math.max(1, Math.ceil(video.duration)));
-  const width = Math.round((video.videoWidth / video.videoHeight) * APP.thumbHeight);
-  const canvas = document.createElement('canvas');
-  canvas.width = width * count;
-  canvas.height = APP.thumbHeight;
-  const context = canvas.getContext('2d');
-  for (let i = 0; i < count; i += 1) {
+async function hasPictures(video) {
+  if (video.readyState < HAS_PICTURE) await waitFor(video, 'loadeddata', PICTURE_PATIENCE_MS).catch(() => {});
+  return video.readyState >= HAS_PICTURE;
+}
+
+async function stripOf(video, file) {
+  const seekTo = async (t) => {
     const seeked = waitFor(video, 'seeked');
-    video.currentTime = Math.max(0.001, ((i + 0.5) / count) * video.duration);
+    video.currentTime = t;
     await seeked;
-    context.drawImage(video, i * width, 0, width, APP.thumbHeight);
-  }
-  return { url: canvas.toDataURL('image/jpeg', 0.7), count };
+  };
+  const strip = await hasPictures(video) ? await stripFromPlayer(video, seekTo) : null;
+  const details = { width: video.videoWidth, height: video.videoHeight, duration: video.duration };
+  return strip ?? stripFromFootage(file, details).catch((error) => {
+    console.warn('The small pictures of a clip could not be made', error);
+    return plainStrip(details);
+  });
 }
 
 async function importVideo(file) {
@@ -84,8 +90,9 @@ async function importVideo(file) {
     if (!(await canBeSaved(file, { width: video.videoWidth, height: video.videoHeight }))) {
       throw new ImportProblem(`"${file.name}" was not added. It plays on this device but cannot be exported. Record the screen while it plays, or save it again as an MP4 in another app, then add that.`);
     }
-    const strip = await filmStrip(video);
+    const strip = await stripOf(video, file);
     const { blob: audioBlob, unreadable } = await extractAudio(file);
+    if (video.error) throw new Error('This file could not be opened');
     const details = {
       kind: 'video', width: video.videoWidth, height: video.videoHeight,
       duration: video.duration, hasAudio: Boolean(audioBlob), soundUnreadable: unreadable,
@@ -132,13 +139,13 @@ const looksLikeSound = (file) => file.type.startsWith('audio/') || /\.(mp3|m4a|w
 
 function checkPlace(file, asSound) {
   if (!file.size) throw new ImportProblem(`"${file.name}" is empty.`);
-  if (asSound && looksLikeImage(file)) throw new ImportProblem(`"${file.name}" is a picture. Add it with Clips or Layer.`);
+  if (asSound && looksLikeImage(file)) throw new ImportProblem(`"${file.name}" is a picture. Add it with Add clips or Overlay.`);
   if (!asSound && looksLikeSound(file)) throw new ImportProblem(`"${file.name}" is a sound. Add it with Song.`);
 }
 
 export async function importMedia(file, { asSound = false, asPage = false } = {}) {
   checkPlace(file, asSound);
-  if (asPage && !looksLikeImage(file)) throw new ImportProblem(`"${file.name}" is not a picture. Add it with Clips or Layer.`);
+  if (asPage && !looksLikeImage(file)) throw new ImportProblem(`"${file.name}" is not a picture. Add it with Add clips or Overlay.`);
   if (!looksLikeImage(file) && await isCutShort(file)) {
     throw new ImportProblem(`"${file.name}" is incomplete, so it was not added. Download or save it again, then add that.`);
   }
