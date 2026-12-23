@@ -11,7 +11,7 @@ export function createExportChoices({ aspect, seconds, preferences, canMake, onS
     .map(([title, part, options]) => {
       const row = chips({
         className: 'even export-row', read: () => choice[part], choose: (id) => { choice = { ...choice, [part]: id }; preferences.set('exportChoice', choice); refresh(); },
-        options: options.map(({ id, label }) => ({ id, label, content: id === EXPORT.recommended[part] ? el('i', { className: 'best-mark', 'aria-hidden': 'true' }) : null })),
+        options: options.map(({ id, label }) => ({ id, label, content: place && id === EXPORT.recommended[part] ? el('i', { className: 'best-mark', 'aria-hidden': 'true' }) : null })),
       });
       return { part, options, row, node: el('div', { className: 'export-part' }, el('h3', {}, title), row.node) };
     });
@@ -20,7 +20,7 @@ export function createExportChoices({ aspect, seconds, preferences, canMake, onS
     choice = { ...EXPORT.recommended };
     preferences.set('exportChoice', choice);
     refresh();
-  } }, `Use the best settings for ${place}`);
+  } }, place ? `Use the best settings for ${place}` : '');
   const start = el('button', { type: 'button', className: 'main-button', onClick: () => onStart(videoSettings(choice, aspect)) });
 
   function refresh() {

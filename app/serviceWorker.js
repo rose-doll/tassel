@@ -1,12 +1,15 @@
-const VERSION = '4ef4521b32cc';
+const VERSION = '3b915088c612';
 const CACHE = `tassel-app-${VERSION}`;
 const LETTERS = 'tassel-letters';
 const FILE_LIST = './offline-files.json';
 
 self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
-    const files = await (await fetch(FILE_LIST, { cache: 'reload' })).json();
-    await (await caches.open(CACHE)).addAll(files.map(({ file, integrity }) => new Request(file, { cache: 'reload', integrity })));
+    const list = await fetch(FILE_LIST, { cache: 'reload' });
+    const files = await list.clone().json();
+    const kept = await caches.open(CACHE);
+    await kept.addAll(files.map(({ file, integrity }) => new Request(file, { cache: 'reload', integrity })));
+    await kept.put(FILE_LIST, list);
   })());
 });
 
@@ -35,13 +38,27 @@ self.addEventListener('message', (event) => {
   })());
 });
 
+async function putBack(kept, pathname, answer) {
+  const list = await kept.match(FILE_LIST);
+  const lost = list && (await list.json()).find(({ file }) => new URL(file, self.registration.scope).pathname === pathname);
+  if (!lost) return;
+  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', await answer.clone().arrayBuffer()));
+  if (lost.integrity === `sha256-${btoa(String.fromCharCode(...digest))}`) await kept.put(pathname, answer);
+}
+
 self.addEventListener('fetch', (event) => {
   const { request } = event;
   const { origin, pathname } = new URL(request.url);
   if (request.method !== 'GET' || origin !== self.location.origin) return;
   event.respondWith((async () => {
-    const saved = await (await caches.open(CACHE)).match(pathname);
-    if (saved || !pathname.includes('/letters/')) return saved ?? fetch(request);
+    const files = await caches.open(CACHE);
+    const saved = await files.match(pathname);
+    if (saved) return saved;
+    if (!pathname.includes('/letters/')) {
+      const answer = await fetch(request);
+      if (answer.status === 200) event.waitUntil(putBack(files, pathname, answer.clone()).catch(() => {}));
+      return answer;
+    }
     const letters = await caches.open(LETTERS);
     const kept = await letters.match(request);
     if (kept) return kept;

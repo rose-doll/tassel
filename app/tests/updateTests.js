@@ -209,4 +209,25 @@ test('the worker answers from the kept files, whatever follows the question mark
   const urls = ['https://a.test/tassel/', 'https://a.test/tassel/?from=home', 'https://a.test/tassel/src/main.js?v=2#top', 'https://a.test/tassel/new.js', 'https://b.test/tassel/'];
   same([...await Promise.all(urls.map((url) => get(url))), get(urls[0], 'POST')], ['the page', 'the page', 'the code', 'the network', 'left alone', 'left alone']);
 });
+test('a lost file is kept again only when it belongs to this version', async () => {
+  const integrity = `sha256-${btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('right')))))}`;
+  const list = JSON.stringify(['./', './src/a.js', './src/b.js', './src/c.js'].map((file) => ({ file, integrity })));
+  const served = { '/tassel/': 'right', '/tassel/src/a.js': 'right', '/tassel/src/b.js': 'newer', '/tassel/src/c.js': 'right', '/tassel/other.js': 'right' };
+  const keptAfter = async (keptList) => {
+    const kept = new Map();
+    const files = { match: async (path) => (path === './offline-files.json' ? keptList && new Response(keptList) : kept.get(path)), put: async (path, answer) => { kept.set(path, await answer.text()); } };
+    const listeners = await startWorker({}, { open: async () => files }, async ({ url }) => new Response(served[new URL(url).pathname], { status: url.endsWith('c.js') ? 503 : 200 }));
+    const answers = await Promise.all(Object.keys(served).map(async (path) => {
+      let answer = null;
+      const work = [];
+      listeners.fetch({ request: { url: `https://a.test${path}`, method: 'GET' }, respondWith: (given) => { answer = given; }, waitUntil: (given) => work.push(given) });
+      const text = await (await answer).text();
+      await Promise.all(work);
+      return text;
+    }));
+    return [answers, [...kept]];
+  };
+  same(await keptAfter(list), [Object.values(served), [['/tassel/', 'right'], ['/tassel/src/a.js', 'right']]]);
+  same(await keptAfter(null), [Object.values(served), []]);
+});
 report();

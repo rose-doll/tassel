@@ -1,7 +1,7 @@
 [
  {
   "file": "./",
-  "integrity": "sha256-z7B3TuzNshwfxV3qEUJu2cmP48svqZnLP1xQTvbU2m0="
+  "integrity": "sha256-UJFQ3sDNqPb+w7oStu74dBkZjjUnJUUsIR7fftvnlCg="
  },
  {
   "file": "./art/charm.webp",
@@ -781,7 +781,7 @@
  },
  {
   "file": "./index.html",
-  "integrity": "sha256-z7B3TuzNshwfxV3qEUJu2cmP48svqZnLP1xQTvbU2m0="
+  "integrity": "sha256-UJFQ3sDNqPb+w7oStu74dBkZjjUnJUUsIR7fftvnlCg="
  },
  {
   "file": "./manifest.webmanifest",
@@ -1109,11 +1109,15 @@
  },
  {
   "file": "./src/media/mediaImport.js",
-  "integrity": "sha256-HtvLMG1qaxiesZ2rGUN37AFUhCEGhTPaRlMNQdMxvkg="
+  "integrity": "sha256-wWh94VD2MzT4edLO+I45r6S0HYE2YYZdkcH8ReLy/yI="
  },
  {
   "file": "./src/media/mediaLibrary.js",
   "integrity": "sha256-Au088PemHl9LsJAykw0QBw3cy+3LkPI5RJ/8WZr25Wc="
+ },
+ {
+  "file": "./src/media/mp3Length.js",
+  "integrity": "sha256-Y97SYrdH/WlKYG3dHQh2GD2sayHYxYXpDD9rLY93cPo="
  },
  {
   "file": "./src/media/pictureFile.js",
@@ -1349,7 +1353,7 @@
  },
  {
   "file": "./src/ui/exportChoices.js",
-  "integrity": "sha256-d9ys9/KDr1UOKkwumQvdTtVJ2ybjJ9u/LMh8NbvWNXo="
+  "integrity": "sha256-8WgPdhcf1PNnQkysLqp/NNPG+z+t0Y0PluVlG0ljb30="
  },
  {
   "file": "./src/ui/exportWatch.js",

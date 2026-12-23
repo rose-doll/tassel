@@ -3,6 +3,7 @@ import { createTurns } from '../src/export/exportTurn.js';
 import { checkFinished } from '../src/export/finishedCheck.js';
 import { exportVideo } from '../src/export/videoExporter.js';
 import { isCutShort } from '../src/media/fileCompleteness.js';
+import { statedMp3Seconds } from '../src/media/mp3Length.js';
 import { importMedia } from '../src/media/mediaImport.js';
 import { createMediaLibrary } from '../src/media/mediaLibrary.js';
 import { pictureFile } from '../src/media/pictureFile.js';
@@ -134,6 +135,21 @@ test('a file that lost its end is refused by name, and whole files are not', asy
   same(await Promise.all(files.map(isCutShort)), [false, false, true, false, false]);
   const cut = new File([start, box('mdat', 100, 60)], 'Beach.mp4', { type: 'video/mp4' });
   same(await reasonOf(importMedia(cut)), '"Beach.mp4" is incomplete, so it was not added. Download or save it again, then add that.');
+});
+test('the length an MP3 says it has is read past its tag, and never guessed', async () => {
+  const frame = (header, mark, at, frames) => {
+    const bytes = new Uint8Array(200);
+    bytes.set(header);
+    bytes.set([...mark].map((letter) => letter.charCodeAt(0)), at);
+    const view = new DataView(bytes.buffer);
+    if (mark === 'VBRI') view.setUint32(at + 14, frames); else { view.setUint32(at + 4, 1); view.setUint32(at + 8, frames); }
+    return bytes;
+  };
+  const stereo = [0xff, 0xfb, 0x90, 0x00];
+  const mono = [0xff, 0xf3, 0x90, 0xc0];
+  const tag = new Uint8Array([73, 68, 51, 4, 0, 0, 0, 0, 1, 2, ...Array(130).fill(0xff)]);
+  const files = [[frame(stereo, 'Xing', 36, 1000)], [tag, frame(stereo, 'Info', 36, 1000)], [frame(mono, 'Info', 13, 1000)], [frame(stereo, 'VBRI', 36, 1000)], [frame(stereo, 'none', 36, 1000)], ['RIFF of another kind'], []];
+  same((await Promise.all(files.map((parts) => statedMp3Seconds(new Blob(parts))))).map((seconds) => Math.round(seconds * 10)), [261, 261, 261, 261, 0, 0, 0]);
 });
 test('a song that can only be read part way is noticed when added and before exporting', async () => {
   const answer = await fetch('./tests/media/song.m4a');

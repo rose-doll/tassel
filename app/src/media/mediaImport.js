@@ -5,6 +5,7 @@ import { detectBeats, loudnessPeaks } from '../core/beatDetection.js';
 import { extractAudio, soundLength } from './audioExtraction.js';
 import { isCutShort } from './fileCompleteness.js';
 import { ImportProblem } from './importProblem.js';
+import { statedMp3Seconds } from './mp3Length.js';
 import { pictureFile } from './pictureFile.js';
 import { canBeSaved } from './savingCheck.js';
 import { decodeSound, endsEarly } from './soundDecoding.js';
@@ -23,6 +24,7 @@ const waitFor = (target, event) => new Promise((resolve, reject) => {
   const timer = setTimeout(onError, LOAD_LIMIT_MS);
   target.addEventListener(event, onDone);
   target.addEventListener('error', onError);
+  if (target.error) onError();
 });
 
 const SOLID = 250;
@@ -115,8 +117,9 @@ async function importSound(file) {
   }
   const buffer = await decodeSound(audioBlob);
   const samples = buffer.getChannelData(0);
+  const wantedSeconds = Math.max(fullSeconds, await statedMp3Seconds(audioBlob));
   const details = {
-    kind: 'audio', duration: buffer.duration, hasAudio: true, soundIsPartial: endsEarly(buffer.duration, fullSeconds),
+    kind: 'audio', duration: buffer.duration, hasAudio: true, soundIsPartial: endsEarly(buffer.duration, wantedSeconds),
     beats: detectBeats(samples, buffer.sampleRate),
     peaks: loudnessPeaks(samples, buffer.sampleRate, APP.peaksPerSecond),
   };
