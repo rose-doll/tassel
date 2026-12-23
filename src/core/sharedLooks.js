@@ -3,15 +3,21 @@ import { longestRest, mapValues, settledValue } from './keyframes.js';
 import { newId } from './projectModel.js';
 import { findItem, startOf } from './timelineMath.js';
 
-export function shareEffects(project, id, types) {
+export function shareEffects(project, id, types, place = (effects, shared) => [...effects.filter(({ type }) => !types.has(type)), ...shared]) {
   const { item } = findItem(project, id);
   const shared = item.effects.filter((effect) => types.has(effect.type));
   return {
     ...project,
     clips: project.clips.map((clip) => (clip.id === id ? clip : {
-      ...clip, effects: [...clip.effects.filter((effect) => !types.has(effect.type)), ...stretchSpans({ effects: shared }, clip.duration / item.duration).effects.map((effect) => ({ ...effect, id: newId() }))],
+      ...clip, effects: place(clip.effects, stretchSpans({ effects: shared }, clip.duration / item.duration).effects.map((effect) => ({ ...effect, id: newId() }))),
     })),
   };
+}
+
+export function wearLook(effects, worn, { replaced, cutouts }) {
+  const isCutout = ({ type }) => cutouts.has(type);
+  const kept = effects.filter((effect) => isCutout(effect) || !replaced(effect));
+  return [...kept, ...worn.filter((effect) => !isCutout(effect) || !kept.some(isCutout))];
 }
 
 export function shareTextStyle(project, id) {

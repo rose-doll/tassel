@@ -1,7 +1,7 @@
 [
  {
   "file": "./",
-  "integrity": "sha256-UJFQ3sDNqPb+w7oStu74dBkZjjUnJUUsIR7fftvnlCg="
+  "integrity": "sha256-EzJl8Cvj60tlvdV1HFGTIMdDPDX9L6TN1JTUn7Q08aU="
  },
  {
   "file": "./art/charm.webp",
@@ -781,7 +781,7 @@
  },
  {
   "file": "./index.html",
-  "integrity": "sha256-UJFQ3sDNqPb+w7oStu74dBkZjjUnJUUsIR7fftvnlCg="
+  "integrity": "sha256-EzJl8Cvj60tlvdV1HFGTIMdDPDX9L6TN1JTUn7Q08aU="
  },
  {
   "file": "./manifest.webmanifest",
@@ -821,11 +821,19 @@
  },
  {
   "file": "./src/config/effects/filters.js",
-  "integrity": "sha256-PyfWuvu/4SEyZG66yNt+fx85juUzIM5C3C8eDj0fHHo="
+  "integrity": "sha256-wv/ZJa0gIZy7LJupVQfGWqpmQ3m7fNWCfd+Eatmej3Q="
+ },
+ {
+  "file": "./src/config/effects/grades.js",
+  "integrity": "sha256-XwWXr6M/zjYLk6pQ+UamLR1PVD7CDLBFN5DmC1cTddg="
+ },
+ {
+  "file": "./src/config/effects/gradeShader.js",
+  "integrity": "sha256-bjeipMHvqgCxuvj148Rn5k9cSXIjp1ZTz8Rnes7yofw="
  },
  {
   "file": "./src/config/effects/hits.js",
-  "integrity": "sha256-b341xoZDYxpe8BqsYJ5Yb31dT7D+WcHS4eR7TxEdbSQ="
+  "integrity": "sha256-zZs3UQgZATT2vxpG6vZQ8/X01Vot+EAylstI1txXzI4="
  },
  {
   "file": "./src/config/effects/looks.js",
@@ -833,7 +841,7 @@
  },
  {
   "file": "./src/config/effects.js",
-  "integrity": "sha256-clRtORDnkOedS02aOnI2Q23PGUtuT8UXeT3ViyP2KU0="
+  "integrity": "sha256-G2Z8WBh80bOLsB7M3J7z4xEAfZq1XCslRAIj8tkoiu4="
  },
  {
   "file": "./src/config/flipbookSettings.js",
@@ -845,7 +853,7 @@
  },
  {
   "file": "./src/config/iconShapes.js",
-  "integrity": "sha256-qW6fMSqfWebSRkFzz+NMHe1py+utSZWfONxa8q96IqE="
+  "integrity": "sha256-9OYctiDnE97c1pisbIknT6yiBcCCIPYrkQ94+nsQKfw="
  },
  {
   "file": "./src/config/motionPresets.js",
@@ -865,7 +873,7 @@
  },
  {
   "file": "./src/config/tools.js",
-  "integrity": "sha256-1WTN5zQm6StVemUW5zyZ/f2fQhKkVTdyngakmJ6ifhE="
+  "integrity": "sha256-93kFJ3Bcnv99o72091tlNeOFPX/j+dumq5wCxn0Jhho="
  },
  {
   "file": "./src/config/transitions.js",
@@ -900,6 +908,10 @@
   "integrity": "sha256-WEej1KfiyQ2QJI+JxnvGLCXqAaAq802UbTWEa+rCm/Y="
  },
  {
+  "file": "./src/core/curveCopying.js",
+  "integrity": "sha256-0L2rIV50ze+W12x75+Lo17mI23fKaQzzXMCkVIK02rg="
+ },
+ {
   "file": "./src/core/easing.js",
   "integrity": "sha256-+7mvuQCnHc06AYSq840paEo/CwIL6Bkl9PGC3vyZuiI="
  },
@@ -910,6 +922,10 @@
  {
   "file": "./src/core/exportChoice.js",
   "integrity": "sha256-qbHU9YEC1CZ5xUvYpkK4e+s5ueqiMNa2rxmeAI3PSMQ="
+ },
+ {
+  "file": "./src/core/filterPlacing.js",
+  "integrity": "sha256-qnGQOQ5NLJLa6rJSOc0jdEo50WhcVBOf0ii1WrNI7HI="
  },
  {
   "file": "./src/core/flipbook.js",
@@ -977,7 +993,7 @@
  },
  {
   "file": "./src/core/optionSearch.js",
-  "integrity": "sha256-C1jJ5le6EQZlLTVsCkUJyxmHhgmltF7wJ7mRBL27uYc="
+  "integrity": "sha256-mKbnE3RvFnvCID3yUxEB8nOfHS369EwoyUV9W/zCRAY="
  },
  {
   "file": "./src/core/pictureMask.js",
@@ -1021,7 +1037,7 @@
  },
  {
   "file": "./src/core/sharedLooks.js",
-  "integrity": "sha256-cft6PS9ohjEs0ahQPeDlzGnKVps4oosT9HocShEkEZI="
+  "integrity": "sha256-S9DIAuh3Nv0fROySpxfgOWiw16QxsqDzuMSG2uMAI+c="
  },
  {
   "file": "./src/core/soundPlan.js",
@@ -1096,8 +1112,12 @@
   "integrity": "sha256-oQCvgIlxy4W9o3R56dcWonNsJx/k777lDUZhcWqes5k="
  },
  {
+  "file": "./src/media/filmStrip.js",
+  "integrity": "sha256-dp7Fi84uPNZliWZ2c1UXQu0oiMZxkZYQLYdID9B90NA="
+ },
+ {
   "file": "./src/media/footageTrack.js",
-  "integrity": "sha256-K9x0vkXuAo1eEg4hC0YlU3XanGeKp5mB0S8zsdCzMPc="
+  "integrity": "sha256-c/yjSHpYNUgJlWxBIEuznv8iG4Q3Y2qsCoUWDasALWo="
  },
  {
   "file": "./src/media/frameGrab.js",
@@ -1109,11 +1129,11 @@
  },
  {
   "file": "./src/media/mediaImport.js",
-  "integrity": "sha256-wWh94VD2MzT4edLO+I45r6S0HYE2YYZdkcH8ReLy/yI="
+  "integrity": "sha256-DqwwW1niWCxuaEZ+5KO0mKE3fXd7Vy3oQN6Iq93emLk="
  },
  {
   "file": "./src/media/mediaLibrary.js",
-  "integrity": "sha256-Au088PemHl9LsJAykw0QBw3cy+3LkPI5RJ/8WZr25Wc="
+  "integrity": "sha256-qIjlAJE1HrUc4kO2HKUNEm3fR6r+DU6UlDvRafhsRbM="
  },
  {
   "file": "./src/media/mp3Length.js",
@@ -1144,6 +1164,10 @@
   "integrity": "sha256-TYTiWtXf0XYXSz+xUyElgYqgocAJb7VXuU2Y8ZM1H9o="
  },
  {
+  "file": "./src/media/videoWaking.js",
+  "integrity": "sha256-tOB0eYM9hevwLgAxN/CwxqtKRdEFOz3q0zOjBqXmHvc="
+ },
+ {
   "file": "./src/playback/audioContext.js",
   "integrity": "sha256-7Z57PQYzBcYaxLMrP46UN90rQlZxZwCMdQSDkI321GA="
  },
@@ -1161,7 +1185,7 @@
  },
  {
   "file": "./src/playback/videoElementPool.js",
-  "integrity": "sha256-rOEy2rjesZPCK6FcmhGLz6l+2Tdshe9auXXArata8uI="
+  "integrity": "sha256-HjLYs7h4+O5elAlqp8CP2AYITfn1uIfTiRUV4608cZQ="
  },
  {
   "file": "./src/render/effectSettings.js",
@@ -1169,7 +1193,7 @@
  },
  {
   "file": "./src/render/filmStills.js",
-  "integrity": "sha256-/qoQhsoPr8W7qNN1NzLRSRnsooVGTaPmdUl1/D40rE0="
+  "integrity": "sha256-g6hfHUpUmec/QqVBa/wlx+3Gcrm24pQLNDIoeYsJiY8="
  },
  {
   "file": "./src/render/fontLoading.js",
@@ -1229,7 +1253,7 @@
  },
  {
   "file": "./src/state/keyClipboard.js",
-  "integrity": "sha256-GM4jfFLpNrA514EulR+8vZn2OdJAW7uxw2eLqj1wkoY="
+  "integrity": "sha256-m3zIQdrqe3kuTe/e99+FYzUhT+brYdhEL2oFLDkKraQ="
  },
  {
   "file": "./src/state/preferences.js",
@@ -1341,11 +1365,11 @@
  },
  {
   "file": "./src/ui/editorActions.js",
-  "integrity": "sha256-ZP4GqBl3lzTemNUUiWeYlzDt24vFAcdL8YROyy/cM+0="
+  "integrity": "sha256-pN5sQTYqc6+H/SElg0wJk7pJEO78rIzdbJuOgTR6mUs="
  },
  {
   "file": "./src/ui/editorScreen.js",
-  "integrity": "sha256-HMD9NzIClcOKdWwOv6scuHo/jEioGdUDOvuW1Tku7vI="
+  "integrity": "sha256-85d8nDFocOhMWSic7K8H1ALyirubvtwBk4r677+nB04="
  },
  {
   "file": "./src/ui/elementBuilder.js",
@@ -1393,7 +1417,7 @@
  },
  {
   "file": "./src/ui/keyframeMenu.js",
-  "integrity": "sha256-Bv+Jx+WykVJaxLatcbCtekttm4fl6yiY7pXQu988ui4="
+  "integrity": "sha256-SgU0hYn23W3Tg4Afh0mM54IhIloin5rWzvqiTiJiI7w="
  },
  {
   "file": "./src/ui/longPress.js",
@@ -1405,7 +1429,7 @@
  },
  {
   "file": "./src/ui/menuDialog.js",
-  "integrity": "sha256-cOiEXzj4w5zUkQSo8m7YENXYyy6InLrsK9F893/rNWo="
+  "integrity": "sha256-HJfqg9VAt2OuvhLirzvk4LIqlGq7d7lAcr8DrxMaN/g="
  },
  {
   "file": "./src/ui/motion.js",
@@ -1425,7 +1449,7 @@
  },
  {
   "file": "./src/ui/optionBrowser.js",
-  "integrity": "sha256-RQVu8ycz1J9hymYcfxv0O6pl0XudoY0tR353YYHpRw0="
+  "integrity": "sha256-+rvvtdUopNdKgUQFxfF4FQHrKw+H7h18lLkdBiMWQkU="
  },
  {
   "file": "./src/ui/ornaments.js",
@@ -1433,7 +1457,7 @@
  },
  {
   "file": "./src/ui/panels/animatePanel.js",
-  "integrity": "sha256-feDS+JuQvVTiI2E626Ud/9ygAkLbKGMOsApLZYC1v4k="
+  "integrity": "sha256-HO8KPvh5GFlPF+Qv8xFkywHG/rOBUDyoJPtHlaulZhs="
  },
  {
   "file": "./src/ui/panels/beatPanel.js",
@@ -1465,11 +1489,15 @@
  },
  {
   "file": "./src/ui/panels/effectsPanel.js",
-  "integrity": "sha256-3MLYuEDgmu0eS16buO4s9OxrzAx23uabJXwHWnr2cgk="
+  "integrity": "sha256-1P0BBYhgIhOCWLwnhNkaNd+s0x/dEs4dR6g3KQoMaJA="
  },
  {
   "file": "./src/ui/panels/effectTuning.js",
   "integrity": "sha256-ZqxVhFfFhTc+XkPOT4RkD/daza5xZMTpx51Ar+dDevw="
+ },
+ {
+  "file": "./src/ui/panels/filtersPanel.js",
+  "integrity": "sha256-fUyMDYJg0UcF2e3pQdALhzHkozD6REQuZK8ye69mMZE="
  },
  {
   "file": "./src/ui/panels/fitPanel.js",
@@ -1477,15 +1505,19 @@
  },
  {
   "file": "./src/ui/panels/flipbookPanel.js",
-  "integrity": "sha256-cKQIFdQ8H7/HyYzac3S8UVIyJTbWUJ+CneSjRP0/syU="
+  "integrity": "sha256-qLN9ezOGnXw6ai/hULOJIbhcnLCHTwrcJMAZtpHPRyE="
  },
  {
   "file": "./src/ui/panels/fontChooser.js",
   "integrity": "sha256-K+aEKa7VVduza5gsauRqPx3HifDZXaJH/XH0p4E5yMw="
  },
  {
+  "file": "./src/ui/panels/itemEffects.js",
+  "integrity": "sha256-aIEegtN1a7TES265Dz51Hs8hTYp6BeIfGlQdULfxA54="
+ },
+ {
   "file": "./src/ui/panels/linkPanel.js",
-  "integrity": "sha256-c49KmG+HT8Y5ilK2gFPDB0ihUieAcVhTuS+4WpO/IvU="
+  "integrity": "sha256-h2m08qULWcySC59qOB4vQrrewBlJUk+0RdNbtUCSW5I="
  },
  {
   "file": "./src/ui/panels/liveTiles.js",
@@ -1509,7 +1541,7 @@
  },
  {
   "file": "./src/ui/panels/panelHost.js",
-  "integrity": "sha256-cKia6/FoTc3TVX0slmWjQFsn4zi2CqWWsGwAQfDTIY4="
+  "integrity": "sha256-24aP18JbY63edJ25Zt5TVoEbbHl9K5i18dzVl+2QvMo="
  },
  {
   "file": "./src/ui/panels/rampEditor.js",
@@ -1605,15 +1637,15 @@
  },
  {
   "file": "./src/ui/timelineGestures.js",
-  "integrity": "sha256-qoTxasufPJ5leEisgmid2MoiGE64ojzqzK0n5EsPEig="
+  "integrity": "sha256-6oSzhnfT7yPcsUHpROUYZS7bXkOolptpeZzTK1v9FmQ="
  },
  {
   "file": "./src/ui/timelineItems.js",
-  "integrity": "sha256-2fqEhS8UZRNhdNNZjbThW89PIW09SV5JpJoNkNqkAkY="
+  "integrity": "sha256-f11S5Aq9mj071HMRdcDoKomOCMsgNm1SI4Ff43fVS5M="
  },
  {
   "file": "./src/ui/timelineView.js",
-  "integrity": "sha256-xhA7yuuCeoVgFd8RBxmZlEOKxIC+Zz8oRb759XZI3cA="
+  "integrity": "sha256-grchQtarlSJPGpEc2/8U4M1du2ZyIcVwmoTgmNcvkP8="
  },
  {
   "file": "./src/ui/watchMode.js",
@@ -1645,11 +1677,11 @@
  },
  {
   "file": "./styles/panels.css",
-  "integrity": "sha256-8/sMQDBGp5SPKpGGEejGf5/oPsEoOVJErzM+VuuZutY="
+  "integrity": "sha256-Hy+EwyPx2BtaxnsGZPA4IkuJr7PFBS/2Li0Iz6odcBA="
  },
  {
   "file": "./styles/timeline.css",
-  "integrity": "sha256-O6SrdKWN1/i16Z+beE5At4+FpjJNBFSfaZ17HJQMzbE="
+  "integrity": "sha256-QNHUf1Rkbwa8YG+pQ/Tyd1zLjRn0TJaZa+wwFz1h/dQ="
  },
  {
   "file": "./transitions/collection.json",

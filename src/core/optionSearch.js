@@ -1,4 +1,4 @@
-const plain = (text) => text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+const plain = (text) => text.toLowerCase().replace(/\bb\s?&\s?w\b/g, 'bw').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 const wordsOf = (text) => plain(text).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
 
 export function lettersApart(a, b) {

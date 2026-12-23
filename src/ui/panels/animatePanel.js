@@ -5,7 +5,7 @@ import { REPEATS } from '../../config/danceMoves.js';
 import { chips, iconButton, panelFrame, slider, toggle } from '../controls.js';
 import { el } from '../elementBuilder.js';
 import { icon } from '../icons.js';
-import { copyFrom, pasteOnto, tapStar } from '../keyframeMenu.js';
+import { copyCurve, copyFrom, pasteOnto, tapStar } from '../keyframeMenu.js';
 import { createCurveEditor } from './curveEditor.js';
 import { createMoveTiles } from './moveTiles.js';
 import { itemContext, percent } from './panelContext.js';
@@ -88,8 +88,14 @@ export function createAnimatePanel(app) {
     change((it) => setEveryEase(it, property(), segment().from.ease));
     notices.say('Every move of this kind now uses this curve.');
   } }, 'Use for all these moves');
+  const takeCurve = el('button', { type: 'button', className: 'soft-button', onClick: () => copyCurve(app, segment().from.ease) }, 'Copy curve');
+  const putCurve = el('button', { type: 'button', className: 'soft-button', onClick() {
+    change((it) => setSegmentEase(it, property(), segment().index, app.keyClipboard.curve));
+    playItem();
+  } }, 'Paste curve');
+  const curveButtons = el('div', { className: 'button-pair' }, takeCurve, putCurve);
   const noCurve = el('p', { className: 'hint' }, 'Put the red line between two keyframes to shape how it speeds up and slows down.');
-  const curveTab = el('div', {}, curve.node, everyCurve, noCurve);
+  const curveTab = el('div', { className: 'stack' }, curve.node, curveButtons, everyCurve, noCurve);
 
   function findMovement() {
     if (segment()) return;
@@ -125,11 +131,13 @@ export function createAnimatePanel(app) {
     const between = tab === 'curve' && segment();
     curve.node.hidden = !between;
     everyCurve.hidden = !between;
+    curveButtons.hidden = !between;
+    putCurve.hidden = !app.keyClipboard.curve;
     noCurve.hidden = Boolean(between);
     if (between) curve.refresh();
   }
   const node = panelFrame({ title: 'Animate', extra: tabs.node, onClose: session.closePanel, body: [record, properties.node, repeatRow, moves, keysTab, curveTab] });
-  const unsubscribe = session.subscribe(refresh);
+  const unsubscribe = [session.subscribe(refresh), app.keyClipboard.subscribe(refresh)];
   refresh();
-  return { node, refresh, destroy() { unsubscribe(); tiles.destroy(); curve.destroy(); } };
+  return { node, refresh, destroy() { unsubscribe.forEach((off) => off()); tiles.destroy(); curve.destroy(); } };
 }

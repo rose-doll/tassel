@@ -5,9 +5,9 @@ export function createFilmStills(media, onReady) {
   const canvas = document.createElement('canvas');
 
   function stripImage(id, strip) {
-    if (!strips.has(id)) {
+    if (strips.get(id)?.strip !== strip) {
       const image = new Image();
-      const entry = { image, ready: false };
+      const entry = { strip, image, ready: false };
       strips.set(id, entry);
       image.src = strip.url;
       image.decode().then(() => { entry.ready = true; onReady(); }).catch(() => {});

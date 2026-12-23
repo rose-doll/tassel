@@ -38,7 +38,8 @@
 .timeline.reordering { overflow: hidden; }
 .timeline.reordering .bars { opacity: 0.12; }
 .timeline.reordering .playhead { opacity: 0; }
-.key-mark { touch-action: none; position: absolute; z-index: 1; top: 50%; width: 44px; height: 44px; margin: -22px; clip-path: inset(0 7px); filter: drop-shadow(0 0 1px var(--ground)) drop-shadow(0 0 1.5px var(--ground)); }
+.key-mark { pointer-events: none; touch-action: none; position: absolute; z-index: 3; top: 50%; width: 44px; height: 44px; margin: -22px; clip-path: inset(0 7px); filter: drop-shadow(0 0 1px var(--ground)) drop-shadow(0 0 1.5px var(--ground)); }
+.key-mark::after { content: ""; pointer-events: auto; touch-action: none; position: absolute; top: 0; bottom: 0; left: calc(50% - var(--reach-before, 15px)); right: calc(50% - var(--reach-after, 15px)); }
 .key-mark::before { content: ""; position: absolute; inset: 13px; background: var(--ivory); clip-path: polygon(50% 0, 63% 37%, 100% 50%, 63% 63%, 50% 100%, 37% 63%, 0 50%, 37% 37%); }
 .cut { position: absolute; z-index: 3; left: 0; top: 0; width: 44px; height: 44px; margin: -2px; }
 .cut .icon { width: 24px; height: 24px; border-radius: 50%; background: var(--ground); box-shadow: 0 0 0 2px var(--gold); }
@@ -58,3 +59,7 @@
 @media (orientation: landscape) and (min-width: 600px) { .timeline { border-top: 1px solid var(--line); } }
 .span-mark { position: absolute; bottom: 0; height: 4px; background: var(--gold); }
 .bar.card .bar-content { background: var(--raised); }
+.bar-length { position: absolute; top: 3px; z-index: 1; left: clamp(var(--length-start, 4px), var(--hidden-start, 0px) + 6px, max(var(--length-start, 4px), 100% - 44px)); padding: 1px 6px; border-radius: 7px 2px 7px 2px; background: rgb(23 16 14 / 0.82); color: var(--ivory); font: 600 11px/1.35 var(--sans); font-variant-numeric: tabular-nums; white-space: nowrap; pointer-events: none; }
+.bar-length.under { z-index: 4; top: calc(100% + 3px); left: 50%; transform: translateX(-50%); background: var(--ground); box-shadow: 0 0 0 1px var(--gold); }
+.key-mark::before { transition: transform 0.14s var(--draw); }
+.key-mark.lifted::before { transform: scale(1.3); }

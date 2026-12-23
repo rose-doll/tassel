@@ -71,6 +71,7 @@ async function buildEditor(media, { project, notices, preferences, sounds, onLea
   const actions = createEditorActions(app);
   const timeline = createTimelineView(app, { onAdd: actions.addClips });
   const panels = createPanelHost(app, actions);
+  media.mendStrips(project);
 
   const name = el('input', { className: 'project-name', value: project.name, 'aria-label': 'Edit name', maxlength: 60, enterkeyhint: 'done' });
   name.addEventListener('input', () => store.apply((p) => ({ ...p, name: name.value.trim() || 'My edit' }), 'name'));

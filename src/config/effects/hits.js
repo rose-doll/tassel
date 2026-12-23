@@ -1,5 +1,40 @@
+const FILM_TILT = `
+    const float STEPS = 7.5;
+    vec2 tilted(vec2 uv, float f, float s) {
+      float wide = uRes.x / uRes.y, reach = 0.0105 * max(wide, 1.0 / wide) + 0.005;
+      vec4 r = vec4(rand(vec2(f, 1.3)), rand(vec2(f, 5.9)), rand(vec2(f, 8.7)), rand(vec2(f, 3.1))) * 2.0 - 1.0;
+      float a = r.x * s * (0.016 + 0.005 * r.y * (uv.y - 0.5) * 2.0);
+      vec2 p = (uv - 0.5) * (1.0 - 2.0 * reach * s) * vec2(wide, 1.0);
+      p = mat2(cos(a), -sin(a), sin(a), cos(a)) * p;
+      return p / vec2(wide, 1.0) + 0.5 + r.zw * 0.005 * s;
+    }`;
+
 export const HITS = [
-  { id: 'jumpyFilm', label: 'Jumpy film', group: 'hits', amount: 0.6, words: 'grain super 8 flicker jitter old film roll retro bounce', glsl: `
+  { id: 'filmJump', label: 'Jumpy film', group: 'hits', amount: 0.5, words: 'grain retro old film faded dust texture tilt shake stop motion', glsl: `${FILM_TILT}
+    vec4 effect(vec2 uv) {
+      float s = uAmount * 2.0, look = min(1.0, s), f = floor(uTime * STEPS), few = min(uRes.x, uRes.y);
+      vec4 c = tex(tilted(uv, f, s));
+      vec3 v = c.rgb / max(c.a, 0.001);
+      v = mix(v, vec3(dot(v, vec3(0.299, 0.587, 0.114))), 0.3);
+      v = v * (1.095 - 0.347 * v) + vec3(0.041, 0.012, 0.037);
+      vec2 grid = sin(uv * uRes / few * 90.0 * 6.2832);
+      v *= 1.0 - 0.035 * (grid.x + grid.y + 1.0) * smoothstep(180.0, 360.0, few);
+      v += (rand(uv + f * 0.013) - 0.5) * 0.05;
+      vec2 at = uv * uRes / few;
+      for (int i = 0; i < 5; i++) {
+        float n = float(i) * 7.0;
+        vec2 d = at - vec2(rand(vec2(f, n + 0.4)), rand(vec2(n + 2.6, f))) * uRes / few;
+        float turn = rand(vec2(f, n + 4.8)) * 6.2832;
+        d = mat2(cos(turn), -sin(turn), sin(turn), cos(turn)) * d * vec2(1.0, 2.4);
+        float size = 0.002 + 0.007 * pow(rand(vec2(f, n + 6.2)), 3.0);
+        float speck = 1.0 - smoothstep(size * 0.6, size, length(d) + (noise(at * 260.0) - 0.5) * size * 0.9);
+        v *= 1.0 - 0.7 * speck * step(0.45, rand(vec2(n + 8.1, f)));
+      }
+      return vec4(mix(c.rgb, clamp(v, 0.0, 1.0) * c.a, look), c.a);
+    }` },
+  { id: 'wobble', label: 'Wobble', group: 'hits', amount: 0.5, words: 'jumpy film tilt shake stop motion drawing boil wiggle jitter', glsl: `${FILM_TILT}
+    vec4 effect(vec2 uv) { return tex(tilted(uv, floor(uTime * STEPS), uAmount * 2.0)); }` },
+  { id: 'jumpyFilm', label: 'Film slip', group: 'hits', amount: 0.6, words: 'grain super 8 flicker jitter old film roll retro bounce black line', glsl: `
     vec4 effect(vec2 uv) {
       float f = floor(uTime * 12.0); float kick = rand(vec2(f, 3.1));
       float jump = kick > 1.0 - 0.45 * uAmount ? (rand(vec2(f, 8.7)) - 0.5) * 0.9 * uAmount : 0.0;

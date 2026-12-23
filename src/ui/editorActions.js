@@ -21,6 +21,14 @@ export function createEditorActions(app) {
     return index < 0 ? project.clips.length : index + 1;
   }
 
+  function openOnClip(panel, what) {
+    const { clips } = store.project;
+    const here = clips.find((clip) => player.time < startOf(store.project, clip.id) + clip.duration - 0.01) ?? clips.at(-1);
+    if (!here) { notices.problem(`Add a clip first. Then you can put ${what} on it.`); return; }
+    session.select(here.id);
+    session.openPanel(panel);
+  }
+
   return {
     ...createClipActions(app, { insertIndex, bringIn }),
     async addClips() {
@@ -72,19 +80,14 @@ export function createEditorActions(app) {
       session.openCut(id);
       player.seek(startOf(store.project, id) + duration);
     },
-    openEffects() {
-      const { clips } = store.project;
-      const here = clips.find((clip) => player.time < startOf(store.project, clip.id) + clip.duration - 0.01) ?? clips.at(-1);
-      if (!here) { notices.problem('Add a clip first. Then you can put effects on it.'); return; }
-      session.select(here.id);
-      session.openPanel('effects');
-    },
+    openEffects: () => openOnClip('effects', 'effects'),
+    openFilters: () => openOnClip('filters', 'a filter'),
     lift() {
       const id = selected();
       store.apply((p) => liftClip(p, id));
       session.select(id);
       player.seek(startOf(store.project, id));
-      notices.say('It is now a layer over your clips. Drag its bar to move it in time.');
+      notices.say('It is now an overlay on top of your clips. Drag its bar to move it in time.');
     },
     lower() {
       const id = selected();
