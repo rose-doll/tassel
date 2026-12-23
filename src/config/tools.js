@@ -1,10 +1,10 @@
 export const TOOLS = {
   none: [
     { icon: 'clip', label: 'Add clips', action: 'addClips', whenEmpty: true },
-    { icon: 'music', label: 'Song', action: 'addSong' },
+    { icon: 'music', label: 'Song', panel: 'song' },
     { icon: 'text', label: 'Text', action: 'addText' },
     { icon: 'effects', label: 'Effects', action: 'openEffects', sound: 'open' },
-    { icon: 'layer', label: 'Overlay', action: 'addLayers' },
+    { icon: 'layer', label: 'Overlay', panel: 'overlay' },
     { icon: 'filter', label: 'Filters', action: 'openFilters', sound: 'open' },
     { icon: 'lyrics', label: 'Lyrics', panel: 'lyrics' },
     { icon: 'flipbook', label: 'Drawings', action: 'addDrawings' },
@@ -36,6 +36,7 @@ export const TOOLS = {
     { icon: 'trash', label: 'Delete', action: 'remove', sound: 'remove', pinned: true },
   ],
   layers: [
+    { icon: 'layer', label: 'Overlay', panel: 'overlay', kinds: ['overlay'] },
     { icon: 'text', label: 'Edit text', panel: 'text', kinds: ['text'] },
     { icon: 'flipbook', label: 'Drawings', panel: 'flipbook', paged: true },
     { icon: 'animate', label: 'Animate', panel: 'animate' },

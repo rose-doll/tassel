@@ -16,7 +16,8 @@ export function createLiveTiles(app, moments) {
 
   Promise.all(moments.map(({ item, localT }) => stillOf(app, item, localT))).then((pictures) => {
     if (gone) return;
-    gallery = createGallery(pictures);
+    const [{ item }] = moments;
+    gallery = createGallery(pictures, { covering: item?.kind === 'overlay' ? { ...item.overlay, blend: item.blend } : null });
     waiting.forEach((canvas) => gallery.show(canvas, tiles.get(canvas)));
   }).catch((error) => console.warn('Previews could not be drawn', error));
 

@@ -1,3 +1,4 @@
+import { timesOfTappedBeat } from './tappedBeat.js';
 import { rampProgress, rampRate } from './speedRamp.js';
 
 const LAST_FRAME = 0.04;
@@ -81,10 +82,10 @@ export const playbackRateAt = (item, localT) =>
   item.speed * rampRate(item.ramp, Math.min(Math.max(localT / item.duration, 0), 1));
 
 export function beatTimes(project) {
-  return project.songs.filter((song) => song.followed).flatMap((song) => (project.media[song.mediaId]?.beats ?? [])
+  const heard = project.songs.filter((song) => song.followed).flatMap((song) => (project.media[song.mediaId]?.beats ?? [])
     .map((beat) => song.start + (beat - song.trimStart) / song.speed)
-    .filter((t) => t >= song.start - 1e-6 && t <= song.start + song.duration + 1e-6))
-    .sort((a, b) => a - b)
+    .filter((t) => t >= song.start - 1e-6 && t <= song.start + song.duration + 1e-6));
+  return [...heard, ...timesOfTappedBeat(project.tappedBeat, projectDuration(project))].sort((a, b) => a - b)
     .filter((t, i, all) => !i || t - all[i - 1] > SAME_BEAT);
 }
 

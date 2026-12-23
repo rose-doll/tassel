@@ -55,7 +55,7 @@ export const LOOKS = [
       for (int k = 0; k < 2; k++) {
         float n = 7.0 + 6.0 * float(k); vec2 g = uv * vec2(wide, 1.0) * n; vec2 cell = floor(g);
         vec2 q = fract(g) - 0.5 - (vec2(rand(cell), rand(cell + 9.0)) - 0.5) * 0.6; float t = uTime * 0.9 + rand(cell + 4.0) * 8.0;
-        float on = step(0.72, rand(cell + floor(t) * 3.1)) * pow(sin(fract(t) * 3.1416), 2.0);
+        float on = step(0.72, rand(cell + floor(t) * 3.1)) * squared(sin(fract(t) * 3.1416));
         float star = 0.0016 / (abs(q.x) * abs(q.y) + 0.0016) * smoothstep(0.3 * on, 0.0, length(q)); light += star * on;
       }
       vec3 g = min(light * uAmount * 1.5, 1.0) * vec3(1.0, 0.96, 0.86); return vec4(1.0 - (1.0 - c.rgb) * (1.0 - g), max(c.a, g.r));
@@ -75,9 +75,9 @@ export const LOOKS = [
     vec4 effect(vec2 uv) {
       float f = floor(uTime * 16.0); vec4 c = tex(uv + (vec2(rand(vec2(f, 1.0)), rand(vec2(1.0, f))) - 0.5) * 0.006 * uAmount);
       float l = luma(c.rgb); vec3 rgb = mix(c.rgb, l * vec3(1.08, 0.95, 0.74), 0.85 * uAmount);
-      float x = rand(vec2(floor(f / 5.0), 4.0)); rgb += smoothstep(0.0018, 0.0, abs(uv.x - x)) * 0.3 * uAmount * c.a;
+      float x = rand(vec2(floor(f / 5.0), 4.0)); rgb += (1.0 - smoothstep(0.0, 0.0018, abs(uv.x - x))) * 0.3 * uAmount * c.a;
       vec2 cell = floor(uv * vec2(18.0, 30.0)); vec2 spot = fract(uv * vec2(18.0, 30.0)) - vec2(rand(cell + f), rand(cell - f));
-      rgb *= 1.0 - uAmount * step(0.985, rand(cell * 1.7 + f)) * smoothstep(0.16, 0.08, length(spot));
+      rgb *= 1.0 - uAmount * step(0.985, rand(cell * 1.7 + f)) * (1.0 - smoothstep(0.08, 0.16, length(spot)));
       rgb += (rand(uv + fract(uTime)) - 0.5) * 0.16 * uAmount * c.a;
       return vec4(clamp(rgb * (1.0 - 0.5 * uAmount * smoothstep(0.35, 0.8, length(uv - 0.5))), 0.0, 1.0), c.a);
     }` },
@@ -120,7 +120,7 @@ export const LOOKS = [
       vec2 q = uv - 0.5; vec2 p = 0.5 + q * (1.0 + 0.12 * uAmount * dot(q, q) * 2.0); float s = 0.003 * uAmount;
       vec4 m = tex(p); vec3 rgb = vec3(tex(p + vec2(s, 0.0)).r, m.g, tex(p - vec2(s, 0.0)).b);
       rgb *= 1.0 - 0.45 * uAmount * (0.5 + 0.5 * cos(uv.y * 160.0 * 6.2832)); rgb *= 1.0 + 0.25 * uAmount;
-      rgb += 0.05 * uAmount * smoothstep(0.12, 0.0, abs(fract(uv.y - uTime * 0.22) - 0.5)) * m.a;
+      rgb += 0.05 * uAmount * (1.0 - smoothstep(0.0, 0.12, abs(fract(uv.y - uTime * 0.22) - 0.5))) * m.a;
       return vec4(clamp(rgb, 0.0, 1.0), m.a);
     }` },
   { id: 'halftone', label: 'Comic dots', group: 'looks', amount: 0.6, words: 'halftone dots manga print pop art', glsl: `
@@ -136,7 +136,7 @@ export const LOOKS = [
       for (int k = 0; k < 4; k++) {
         float z = float(k); float n = 8.0 + z * 6.0; vec2 g = uv * vec2(wide, 1.0) * n + vec2(uTime * 0.25 + noise(vec2(uTime * 0.4, z)), uTime * 0.16 * (z - 1.5)) + z * 3.3;
         vec2 cell = floor(g); vec2 q = fract(g) - 0.5 - (vec2(rand(cell), rand(cell + 5.0)) - 0.5) * 0.7;
-        all += step(0.6, rand(cell + 8.0)) * smoothstep(0.15, 0.0, length(q)) * (0.6 + 0.4 * sin(uTime * 1.3 + rand(cell) * 9.0));
+        all += step(0.6, rand(cell + 8.0)) * (1.0 - smoothstep(0.0, 0.15, length(q))) * (0.6 + 0.4 * sin(uTime * 1.3 + rand(cell) * 9.0));
       }
       float m = clamp(all * uAmount, 0.0, 1.0); return vec4(1.0 - (1.0 - c.rgb) * (1.0 - m * vec3(1.0, 0.92, 0.75)), max(c.a, m));
     }` },
@@ -157,7 +157,7 @@ export const LOOKS = [
       for (int k = 0; k < 3; k++) {
         float z = float(k); vec2 g = vec2((uv.x + uv.y * 0.08) * wide * (26.0 + z * 16.0), uv.y * (1.6 + z * 0.5)); float col = floor(g.x);
         g.y -= uTime * (3.2 + 1.2 * rand(vec2(col, z))) + rand(vec2(col, z + 3.0)) * 9.0; vec2 f = fract(g);
-        float on = step(rand(vec2(col, floor(g.y))), 0.18 + 0.4 * uAmount); drops += on * smoothstep(0.5, 0.25, abs(f.x - 0.5) * 2.2) * smoothstep(0.55, 0.95, f.y) * smoothstep(1.0, 0.97, f.y) * (0.5 - 0.1 * z);
+        float on = step(rand(vec2(col, floor(g.y))), 0.18 + 0.4 * uAmount); drops += on * (1.0 - smoothstep(0.25, 0.5, abs(f.x - 0.5) * 2.2)) * smoothstep(0.55, 0.95, f.y) * (1.0 - smoothstep(0.97, 1.0, f.y)) * (0.5 - 0.1 * z);
       }
       float g = min(drops * (0.4 + 0.6 * uAmount), 1.0); return vec4(1.0 - (1.0 - c.rgb) * (1.0 - g * vec3(0.85, 0.93, 1.0)), max(c.a, g));
     }` },
@@ -167,7 +167,7 @@ export const LOOKS = [
       for (int k = 0; k < 5; k++) {
         float z = float(k); float n = 5.0 + z * 4.0; vec2 g = uv * vec2(wide, 1.0) * n + vec2(0.3 * sin(uTime * 0.7 + z * 2.0), -uTime * (1.3 + 0.35 * z)) + z * 5.7;
         vec2 cell = floor(g); vec2 q = fract(g) - 0.5 - (vec2(rand(cell), rand(cell + 5.0)) - 0.5) * 0.6;
-        all += step(rand(cell + 8.0), 0.2 + 0.6 * uAmount) * smoothstep(0.17, 0.03, length(q)) * (0.95 - 0.13 * z);
+        all += step(rand(cell + 8.0), 0.2 + 0.6 * uAmount) * (1.0 - smoothstep(0.03, 0.17, length(q))) * (0.95 - 0.13 * z);
       }
       float m = min(all, 1.0); return vec4(mix(c.rgb, vec3(1.0), m), max(c.a, m));
     }` },

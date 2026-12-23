@@ -2,9 +2,11 @@ import { APP } from '../config/appConfig.js';
 import { isShowing } from '../core/effectSpans.js';
 import { baseSize, inverseMatrix, WHOLE } from '../core/layerTransform.js';
 import { drawnPose, startsOver, surroundings } from '../core/itemMotion.js';
+import { overlayTime } from '../core/overlayEdits.js';
 import { beatPulse, sceneAt, sceneEntries } from '../core/timelineMath.js';
 import { bindTexture, createTarget, createTexture, deleteTarget, drawPass, openContext, prepareContext, uploadSource } from './glToolkit.js';
-import { setEffect } from './effectSettings.js';
+import { setEffect, setOverlay } from './effectSettings.js';
+import { createLayerBlending } from './layerBlending.js';
 import { createPassLibrary } from './passLibrary.js';
 import { collectedTransition } from './transitionCollection.js';
 
@@ -16,6 +18,7 @@ const QUICK_SHARE = 0.4;
 export function createSceneRenderer(canvas, { onRestored = () => {}, ...contextOptions } = {}) {
   const gl = openContext(canvas, contextOptions);
   const passes = createPassLibrary(gl);
+  const { copy, layOver, blendOver } = createLayerBlending(gl, passes);
   const pictures = new Map();
   let targets = [];
   let quick = null;
@@ -73,6 +76,14 @@ export function createSceneRenderer(canvas, { onRestored = () => {}, ...contextO
     return picture;
   }
 
+  function overlayPicture({ item: { overlay }, localT }, target, beat) {
+    const pass = passes.overlay(overlay.id);
+    if (!pass) return null;
+    const amount = overlay.amount * (overlay.onBeat ? beat.pulse : 1);
+    drawPass(gl, pass, target, size, (at) => setOverlay(gl, at, { size, time: overlayTime(overlay, localT), colour: overlay.colour, amount }));
+    return { texture: target.texture, ...size };
+  }
+
   const clear = (target) => {
     gl.bindFramebuffer(gl.FRAMEBUFFER, target.buffer);
     gl.clearColor(0, 0, 0, 0);
@@ -82,7 +93,7 @@ export function createSceneRenderer(canvas, { onRestored = () => {}, ...contextO
   function drawItem(entry, getSource, [front, back], beat, opacity = 1) {
     const { item, localT } = entry;
     clear(front);
-    const picture = pictureFor(entry, getSource);
+    const picture = item.overlay ? overlayPicture(entry, back, beat) : pictureFor(entry, getSource);
     if (!picture) return front;
     const box = baseSize(item, picture, size);
     const when = beat.whenFor(entry);
@@ -109,35 +120,6 @@ export function createSceneRenderer(canvas, { onRestored = () => {}, ...contextO
     return front;
   }
 
-  const BLENDS = {
-    normal: [gl.ONE, gl.ONE_MINUS_SRC_ALPHA],
-    screen: [gl.ONE, gl.ONE_MINUS_SRC_COLOR],
-    add: [gl.ONE, gl.ONE],
-    multiply: [gl.DST_COLOR, gl.ONE_MINUS_SRC_ALPHA],
-  };
-
-  function layOver(texture, target, opacity, blend) {
-    gl.enable(gl.BLEND);
-    gl.blendFunc(...(BLENDS[blend] ?? BLENDS.normal));
-    drawPass(gl, passes.copy(), target, size, (at) => {
-      bindTexture(gl, 0, at('uTex'), texture);
-      gl.uniform1f(at('uAmount'), opacity);
-    });
-    gl.disable(gl.BLEND);
-  }
-
-  function blendOver(drawn, stage, free, opacity, blend) {
-    const pass = passes.blend(blend);
-    if (!pass) { layOver(drawn.texture, stage, opacity, blend); return; }
-    drawPass(gl, passes.copy(), free, size, (at) => { bindTexture(gl, 0, at('uTex'), stage.texture); gl.uniform1f(at('uAmount'), 1); });
-    drawPass(gl, pass, stage, size, (at) => {
-      bindTexture(gl, 0, at('uTex'), drawn.texture);
-      bindTexture(gl, 1, at('uNext'), free.texture);
-      gl.uniform1f(at('uAmount'), opacity);
-    });
-    gl.activeTexture(gl.TEXTURE0);
-  }
-
   const opacityOf = (entry, beat) => Math.min(Math.max(drawnPose(entry.item, entry.localT, beat.whenFor(entry)).opacity[0], 0), 1);
 
   function drawMain(scene, getSource, beat, playing) {
@@ -145,7 +127,7 @@ export function createSceneRenderer(canvas, { onRestored = () => {}, ...contextO
     const from = drawItem(scene.from, getSource, [a, spare], beat, opacityOf(scene.from, beat));
     const pass = scene.to && passes.transition(scene.transition.type);
     if (!pass) {
-      layOver(from.texture, stage, 1, 'normal');
+      layOver(from.texture, stage, { size });
       return;
     }
     const free = [a, spare].find((target) => target !== from);
@@ -160,7 +142,7 @@ export function createSceneRenderer(canvas, { onRestored = () => {}, ...contextO
       gl.uniform1f(at('uProgress'), scene.progress);
     }, bands);
     gl.activeTexture(gl.TEXTURE0);
-    if (target !== stage) layOver(target.texture, stage, 1, 'normal');
+    if (target !== stage) layOver(target.texture, stage, { size });
   }
 
   function render(project, t, getSource, { playing = false } = {}) {
@@ -174,16 +156,13 @@ export function createSceneRenderer(canvas, { onRestored = () => {}, ...contextO
     if (scene.from) drawMain(scene, getSource, beat, playing);
     for (const layer of scene.layers) {
       const drawn = drawItem(layer, getSource, [a, b], beat);
-      blendOver(drawn, stage, drawn === a ? b : a, opacityOf(layer, beat), layer.item.blend);
+      blendOver(drawn.texture, stage, drawn === a ? b : a, { size, opacity: opacityOf(layer, beat), blend: layer.item.blend });
     }
     dropOldPictures();
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.clearColor(0, 0, 0, 1);
     gl.clear(gl.COLOR_BUFFER_BIT);
-    drawPass(gl, passes.copy(), null, size, (at) => {
-      bindTexture(gl, 0, at('uTex'), stage.texture);
-      gl.uniform1f(at('uAmount'), 1);
-    });
+    copy(stage.texture, null, size, 1);
     return sceneEntries(scene);
   }
 
@@ -192,6 +171,8 @@ export function createSceneRenderer(canvas, { onRestored = () => {}, ...contextO
     const transition = project.clips.find((clip) => clip.transition && !passes.has('transition', clip.transition.type));
     const known = transition && passes.transition(transition.transition.type);
     if (known && passes.has('transition', transition.transition.type)) return true;
+    const overlay = project.layers.find((layer) => layer.overlay && !passes.has('overlay', layer.overlay.id) && passes.overlay(layer.overlay.id));
+    if (overlay) return true;
     const effect = [...project.clips, ...project.layers].flatMap((item) => item.effects).find(({ type }) => !passes.has('effect', type) && passes.effect(type));
     return Boolean(effect);
   }
@@ -203,6 +184,7 @@ export function createSceneRenderer(canvas, { onRestored = () => {}, ...contextO
     get size() { return size; },
     get lost() { return gl.isContextLost(); },
     boxOf(item) {
+      if (item.overlay) return size;
       const picture = pictures.get(item.id);
       return picture ? baseSize(item, picture, size) : null;
     },

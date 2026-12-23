@@ -12,6 +12,7 @@ import { pictureFile } from '../media/pictureFile.js';
 import { reverseVideo } from '../media/videoReverser.js';
 import { openCropDialog } from './cropDialog.js';
 import { ACCEPT, pickFiles } from './filePicker.js';
+import { NO_SPACE, isOutOfSpace } from './spaceMessages.js';
 
 const LONGEST_REVERSE = 60;
 
@@ -27,7 +28,7 @@ export function createClipActions(app, { insertIndex, bringIn }) {
       return await job();
     } catch (error) {
       console.error(error);
-      notices.problem(error.name === 'QuotaExceededError' ? 'This device is out of space.'
+      notices.problem(isOutOfSpace(error) ? NO_SPACE
         : error.name === 'ImportProblem' ? error.message : 'That did not work with this video. Please try again.');
       return null;
     } finally {

@@ -1,13 +1,16 @@
 import { APP } from '../config/appConfig.js';
+import { findOverlay } from '../config/overlays.js';
 import { wholeTenths } from '../core/clockText.js';
 import { PROPERTIES, visibleKeys } from '../core/keyframes.js';
 import { el } from './elementBuilder.js';
 
 export const BAR_HEIGHT = { clips: 56, layers: 34, songs: 38 };
+export const BEATS_FROM_ZOOM = 22;
 const MAX_TILES = 90;
 const MAX_WAVE_PIXELS = 4096;
 const STAR = { reach: 15, least: 4 };
 const SHOWS_LENGTH = new Set(['video', 'image', 'card']);
+const NAMED = new Set(['text', 'overlay']);
 const LENGTH_LABEL = { start: 4, width: 44, besideStar: 13 };
 const GRIP = { width: 18, least: 8, reach: 40 };
 
@@ -50,11 +53,11 @@ function songWave(item, details, width, height) {
 }
 
 function songBeats(item, details, zoom) {
-  if (zoom < 22 || !details.beats) return [];
+  if (zoom < BEATS_FROM_ZOOM || !details.beats) return [];
   return details.beats
     .map((beat) => (beat - item.trimStart) / item.speed)
     .filter((t) => t >= 0 && t <= item.duration)
-    .map((t) => el('b', { className: 'beat', style: { left: `${t * zoom}px` } }));
+    .map((t) => el('b', { className: item.followed ? 'beat' : 'beat resting', style: { left: `${t * zoom}px` } }));
 }
 
 const partsOf = new WeakMap();
@@ -121,15 +124,20 @@ function barContent({ item, lane, details, stillOf, zoom }) {
   const width = item.duration * zoom;
   const height = BAR_HEIGHT[lane];
   const content = [];
-  if (item.kind !== 'text' && lane !== 'songs') content.push(...filmTiles(item, stillOf, width, height));
+  if (!NAMED.has(item.kind) && lane !== 'songs') content.push(...filmTiles(item, stillOf, width, height));
   if (lane === 'songs' && details) content.push(songWave(item, details, width, height), ...songBeats(item, details, zoom));
-  if (item.kind === 'text') content.push(el('span', { className: 'bar-label' }, item.text || 'Text'));
+  if (NAMED.has(item.kind)) content.push(el('span', { className: 'bar-label' }, nameOf(item)));
   (item.effects ?? []).filter(({ span }) => span).forEach(({ span: [from, to] }) => content.push(el('i', { className: 'span-mark', style: { left: `${Math.max(0, from) * zoom}px`, width: `${(Math.min(to, item.duration) - Math.max(0, from)) * zoom}px` } })));
   if (lane === 'songs') content.push(el('span', { className: 'bar-label' }, details?.name ?? 'Song'));
   return content;
 }
 
-export const nameOf = (item, details) => (item.kind === 'text' ? item.text || 'Text' : item.kind === 'card' ? 'Background' : details?.name ?? 'Item');
+const OWN_NAMES = {
+  text: ({ text }) => text || 'Text',
+  card: () => 'Background',
+  overlay: ({ overlay }) => findOverlay(overlay.id)?.label ?? 'Overlay',
+};
+export const nameOf = (item, details) => OWN_NAMES[item.kind]?.(item) ?? details?.name ?? 'Item';
 
 export function paintBar(node, { item, lane, details, stillOf, zoom, selected, near = true, room = [Infinity, Infinity] }) {
   node.style.width = `${item.duration * zoom}px`;
@@ -150,8 +158,8 @@ export function paintBar(node, { item, lane, details, stillOf, zoom, selected, n
   const labelStart = clearOfStars(times.map((t) => t * zoom), item.duration * zoom);
   parts.length.classList.toggle('under', labelStart === null);
   node.style.setProperty('--length-start', `${labelStart ?? 0}px`);
-  const { duration, trimStart, speed, ramp, text, pages, card, mediaId } = item;
-  const stamp = near ? JSON.stringify([zoom, duration, trimStart, speed, ramp, text, pages, card, mediaId, item.effects?.map(({ span }) => span), stillOf(0)?.url.length, details?.name]) : 'far';
+  const { duration, trimStart, speed, ramp, text, pages, card, mediaId, overlay } = item;
+  const stamp = near ? JSON.stringify([zoom, duration, trimStart, speed, ramp, text, pages, card, mediaId, item.followed, overlay?.id, item.effects?.map(({ span }) => span), stillOf(0)?.url.length, details?.name]) : 'far';
   if (parts.stamp === stamp && parts.beats === details?.beats) return;
   parts.stamp = stamp;
   parts.beats = details?.beats;

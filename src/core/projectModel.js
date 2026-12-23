@@ -1,6 +1,7 @@
 import { APP } from '../config/appConfig.js';
 import { REST_POSE } from './keyframes.js';
 import { PROJECT_VERSION } from './projectUpgrade.js';
+import { OVERLAY_DEFAULTS } from '../config/overlays.js';
 import { usualFraming } from './usualFraming.js';
 import { DEFAULT_TEXT_STYLE } from '../config/textStyles.js';
 
@@ -9,7 +10,7 @@ export const newId = () => crypto.randomUUID().replaceAll('-', '').slice(0, ID_L
 
 export const createProject = (name, aspect) => ({
   version: PROJECT_VERSION, id: newId(), name, aspect, updatedAt: Date.now(), media: {}, clips: [], layers: [], songs: [],
-  lyrics: { draft: '', lastLineId: null },
+  lyrics: { draft: '', lastLineId: null }, tappedBeat: null,
 });
 
 export function copyOfProject(project, takenNames) {
@@ -36,6 +37,10 @@ export const createLayer = (media, start) => createItem(media.kind, {
 });
 
 export const createCard = (card) => createItem('card', { card, framing: 'fill', mirrorEdges: true, transition: null });
+
+export const createOverlay = ({ id, colour, blend }, start) => createItem('overlay', {
+  overlay: { id, colour, amount: OVERLAY_DEFAULTS.amount, speed: 1, offset: 0, onBeat: false }, start, duration: OVERLAY_DEFAULTS.seconds, framing: 'fill', mirrorEdges: false, blend,
+});
 
 export const createText = (text, start) => createItem('text', {
   text, start, style: DEFAULT_TEXT_STYLE, letterMotion: 'none', letterExit: 'none', wordColours: {}, framing: 'natural', mirrorEdges: false,

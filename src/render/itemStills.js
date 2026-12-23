@@ -21,6 +21,7 @@ function cardStill(card) {
 
 export function stillAt({ media, project }, item, localT) {
   if (item.kind === 'card') return cardStill(item.card);
+  if (item.kind === 'overlay') return null;
   const id = pictureIdAt(item, localT);
   const [strip, details] = [media.stripOf(id), project.media[id]];
   if (!strip || !details) return null;

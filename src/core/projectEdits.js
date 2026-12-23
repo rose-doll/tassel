@@ -2,6 +2,7 @@ import { APP } from '../config/appConfig.js';
 import { newId } from './projectModel.js';
 import { shiftSpans, stretchSpans } from './effectSpans.js';
 import { shiftKeys, stretchKeys } from './keyframes.js';
+import { continuedOverlay } from './overlayEdits.js';
 import { footageLimits, timingOfWindow } from './speedRamp.js';
 import { beatTimes, findItem, layoutClips, snapTime, startOf } from './timelineMath.js';
 
@@ -94,6 +95,7 @@ export function splitItem(project, id, t) {
     ...shiftMoments(item, -cut), id: newId(), ...timingOfWindow(item, cut, item.duration),
     ...(lane === 'clips' ? {} : { start: item.start + cut }), ...(lane === 'layers' ? { partOf: item.partOf ?? item.id } : {}), ...('fadeIn' in item ? { fadeIn: 0 } : {}),
     ...(item.kind === 'text' ? { letterOffset: (item.letterOffset ?? 0) + cut } : {}),
+    ...(item.overlay ? { overlay: continuedOverlay(item.overlay, cut) } : {}),
   };
   const list = [...project[lane]];
   list.splice(index, 1, left, right);
@@ -121,6 +123,7 @@ export const trimStart = (project, id, delta) => updateItem(project, id, (item) 
     ...shiftMoments(item, -step),
     ...windowOf(project, item, step, item.duration),
     ...(floating ? { start: item.start + step } : {}),
+    ...(item.overlay ? { overlay: continuedOverlay(item.overlay, step) } : {}),
   };
 });
 

@@ -14,29 +14,35 @@ export function lettersApart(a, b) {
   return old[b.length];
 }
 
+const SLIPPED = 2;
 const slipsAllowed = (length) => (length < 4 ? 0 : length < 8 ? 1 : 2);
 
 function fit(typed, words) {
   if (words.some((word) => word.startsWith(typed))) return 0;
   if (typed.length > 2 && words.some((word) => word.includes(typed))) return 1;
   const slips = slipsAllowed(typed.length);
-  return slips && words.some((word) => Math.min(lettersApart(typed, word), lettersApart(typed, word.slice(0, typed.length))) <= slips) ? 2 : null;
+  return slips && words.some((word) => Math.min(lettersApart(typed, word), lettersApart(typed, word.slice(0, typed.length))) <= slips) ? SLIPPED : null;
 }
 
 export function searchOptions(options, typed) {
   const asked = wordsOf(typed);
   if (!asked.length) return options;
-  return options.map((option, order) => {
+  const found = options.map((option, order) => {
     const name = wordsOf(option.label);
     const others = wordsOf(`${option.group ?? ''} ${option.words ?? ''}`);
     let score = 0;
+    let loose = false;
     for (const word of asked) {
       const [byName, byOther] = [fit(word, name), fit(word, others)];
       if (byName === null && byOther === null) return null;
-      score += Math.min(byName ?? 9, (byOther ?? 9) + 0.5);
+      const best = Math.min(byName ?? 9, (byOther ?? 9) + 0.5);
+      loose ||= best >= SLIPPED;
+      score += best;
     }
-    return { option, order, score };
-  }).filter(Boolean).sort((a, b) => a.score - b.score || a.order - b.order).map(({ option }) => option);
+    return { option, order, score, loose };
+  }).filter(Boolean);
+  const spelt = found.filter(({ loose }) => !loose);
+  return (spelt.length ? spelt : found).sort((a, b) => a.score - b.score || a.order - b.order).map(({ option }) => option);
 }
 
 export const popularFirst = (options, ids) => [...ids.map((id) => options.find((option) => option.id === id)).filter(Boolean), ...options.filter(({ id }) => !ids.includes(id))];

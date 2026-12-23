@@ -154,7 +154,7 @@ export const HITS = [
     }` },
   { id: 'swirl', label: 'Swirl', group: 'hits', amount: 0.5, words: 'twist spiral', glsl: `
     vec4 effect(vec2 uv) {
-      float wide = uRes.x / uRes.y; vec2 p = (uv - 0.5) * vec2(wide, 1.0); float a = 5.0 * uAmount * pow(max(0.0, 1.0 - length(p) / (0.7 * max(wide, 0.8))), 2.0);
+      float wide = uRes.x / uRes.y; vec2 p = (uv - 0.5) * vec2(wide, 1.0); float a = 5.0 * uAmount * squared(max(0.0, 1.0 - length(p) / (0.7 * max(wide, 0.8))));
       return tex(mat2(cos(a), -sin(a), sin(a), cos(a)) * p / vec2(wide, 1.0) + 0.5);
     }` },
   { id: 'slices', label: 'Sliced', group: 'hits', amount: 0.5, words: 'cut strips glitch', glsl: `

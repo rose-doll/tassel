@@ -1,9 +1,14 @@
 import { COLOUR } from './effects/colour.js';
+import { CUTOUT_TRIMS } from './effects/cutoutTrims.js';
 import { DRAWINGS } from './effects/drawings.js';
 import { FILTERS } from './effects/filters.js';
 import { GRADES } from './effects/grades.js';
 import { HITS } from './effects/hits.js';
+import { IMPACTS } from './effects/impacts.js';
+import { LENSES } from './effects/lenses.js';
 import { LOOKS } from './effects/looks.js';
+import { MOVES } from './effects/moves.js';
+import { STYLES } from './effects/styles.js';
 
 export const EFFECT_GROUPS = [
   { id: 'hits', label: 'Hits', onBeat: true },
@@ -13,9 +18,10 @@ export const EFFECT_GROUPS = [
   { id: 'colour', label: 'Colour', shared: true, sliders: true },
 ];
 
-export const POPULAR_EFFECTS = ['filmJump', 'lightLeak', 'pendulum', 'edges', 'wobble', 'shake', 'glow', 'zoomHit', 'split', 'petals', 'flash', 'glitch', 'colourOutline'];
+export const POPULAR_EFFECTS = ['filmJump', 'lightLeak', 'pendulum', 'edges', 'wobble', 'shake', 'glow', 'zoomHit', 'split', 'petals', 'flash', 'glitch', 'colourOutline', 'quake', 'heartbeat', 'glowLines', 'swing3d', 'brokenGlass', 'celShade', 'neonOutline', 'echoZoom'];
 
-export const EFFECTS = [...HITS, ...LOOKS, ...FILTERS, ...GRADES, ...DRAWINGS, ...COLOUR];
+const fadingIn = (effects) => effects.map((effect) => ({ ...effect, fadesIn: true }));
+export const EFFECTS = [...HITS, ...fadingIn([...MOVES, ...IMPACTS]), ...LOOKS, ...fadingIn([...LENSES, ...STYLES]), ...FILTERS, ...GRADES, ...DRAWINGS, ...fadingIn(CUTOUT_TRIMS), ...COLOUR];
 
 export const NEUTRAL = 0.5;
 export const SHARED_EFFECTS = new Set(EFFECTS

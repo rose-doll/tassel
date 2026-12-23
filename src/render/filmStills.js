@@ -16,6 +16,10 @@ export function createFilmStills(media, onReady) {
   }
 
   return {
+    prepare(mediaId) {
+      const strip = media.stripOf(mediaId);
+      if (strip) stripImage(mediaId, strip);
+    },
     of(item, localT, details) {
       const strip = media.stripOf(item.mediaId);
       if (!strip || !details) return null;

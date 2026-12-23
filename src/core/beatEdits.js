@@ -32,3 +32,17 @@ export function twiceTheBeats(project, song) {
 }
 
 export const setBeats = withBeats;
+
+const followedAgain = ({ tappedBeat, songs }) => songs.map((song) => (tappedBeat?.quietSongs?.includes(song.id) ? { ...song, followed: true } : song));
+
+export function useTappedBeat(project, tappedBeat) {
+  const songs = followedAgain(project);
+  if (!tappedBeat) return { ...project, tappedBeat, songs };
+  const quietSongs = songs.filter(({ followed }) => followed).map(({ id }) => id);
+  return { ...project, tappedBeat: { ...tappedBeat, quietSongs }, songs: songs.map((song) => ({ ...song, followed: false })) };
+}
+
+export function followSong(project, id, followed) {
+  const { songs, ...rest } = followed ? useTappedBeat(project, null) : project;
+  return { ...rest, songs: songs.map((song) => (song.id === id ? { ...song, followed } : song)) };
+}

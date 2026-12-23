@@ -36,8 +36,8 @@ export function createDancePanel(app) {
     everywhere.hidden = item().kind !== 'text' || store.project.layers.filter(({ kind }) => kind === 'text').length < 2;
     every.refresh();
     strength.refresh();
-    hint.textContent = beatTimes(store.project).length ? 'Follows the gold dots on your song, even if you slide it.'
-      : 'There are no beats yet, so this uses a steady beat. Add a song to use its beats.';
+    hint.textContent = beatTimes(store.project).length ? 'Follows the gold dots, even if you move your song.'
+      : 'There are no beats yet, so this uses a steady beat. Add a song or tap a beat to change it.';
   }
   refresh();
   return {
