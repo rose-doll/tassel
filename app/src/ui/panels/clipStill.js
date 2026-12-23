@@ -38,6 +38,7 @@ function fillSquare(context, picture, { x, width, height }) {
 }
 
 export async function stillOf(app, item, localT) {
+  if (!item || item.kind === 'overlay') return squareCanvas(true).canvas;
   const { canvas, context } = squareCanvas(item.kind === 'text');
   if (item.kind === 'card') return paintCard(canvas, item.card);
   if (item.kind === 'text') {

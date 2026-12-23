@@ -13,6 +13,7 @@ import { glideFromWidth } from './motion.js';
 const TAP_SLOP = 6;
 const CENTRE_SNAP = 0.015;
 const TURN_SNAP = 4;
+const COVERS_ALL = 0.95;
 const EDGE = 0.001;
 const JOINT_SNAP = 0.03;
 const DEGREES = 180 / Math.PI;
@@ -104,7 +105,9 @@ export function createPreviewStage(canvas, { store, session, sounds, getPlayer }
     const entries = sceneEntries(sceneAt(store.project, Math.min(player.time, projectDuration(store.project) - EDGE))).reverse();
     return entries.find(({ item, localT }) => {
       const box = player.boxOf(item);
-      return box && containsPoint(poseInProject(store.project, item, localT, player.time), box, player.frame, x, y, item.pivot);
+      const pose = poseInProject(store.project, item, localT, player.time);
+      if (item.kind === 'overlay' && pose.scale[0] > COVERS_ALL) return false;
+      return box && containsPoint(pose, box, player.frame, x, y, item.pivot);
     })?.item ?? null;
   }
 

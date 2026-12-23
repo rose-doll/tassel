@@ -5,6 +5,7 @@ import { chips, iconButton, slider } from './controls.js';
 import { createCutoutCanvas } from './cutoutCanvas.js';
 import { el } from './elementBuilder.js';
 import { openPictureDesk } from './pictureDesk.js';
+import { NO_SPACE, isOutOfSpace } from './spaceMessages.js';
 
 const WAYS = [{ id: 'area', label: 'Tap area' }, { id: 'trace', label: 'Trace' }, { id: 'rub', label: 'Erase' }, { id: 'back', label: 'Bring back' }];
 const SIDES = [{ id: 'keep', label: 'Keep what I trace' }, { id: 'erase', label: 'Erase what I trace' }];
@@ -83,7 +84,7 @@ export async function cutOutByHand(app, item, localT) {
       return true;
     } catch (error) {
       console.error(error);
-      notices.problem(error.name === 'QuotaExceededError' ? 'This device is out of space.' : error.name === 'ImportProblem' ? error.message : 'That did not work. Please try again.');
+      notices.problem(isOutOfSpace(error) ? NO_SPACE : error.name === 'ImportProblem' ? error.message : 'That did not work. Please try again.');
       return false;
     } finally {
       notices.busy(null);

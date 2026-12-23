@@ -63,3 +63,5 @@
 .bar-length.under { z-index: 4; top: calc(100% + 3px); left: 50%; transform: translateX(-50%); background: var(--ground); box-shadow: 0 0 0 1px var(--gold); }
 .key-mark::before { transition: transform 0.14s var(--draw); }
 .key-mark.lifted::before { transform: scale(1.3); }
+.ruler .beat { bottom: 1px; }
+.beat.resting { opacity: 0.3; }

@@ -1,6 +1,6 @@
 import { findEffect } from '../config/effects.js';
 
-const KINDS = ['effects', 'fonts', 'transitions'];
+const KINDS = ['effects', 'fonts', 'overlays', 'transitions'];
 const COLOUR = /^#[0-9a-f]{6}$/i;
 const HIGHEST_NUMBER = 9999;
 const isColour = (value) => typeof value === 'string' && COLOUR.test(value);

@@ -118,6 +118,25 @@ test('a preview that falls behind near the end never jumps past the end', async 
   URL.revokeObjectURL(url);
   same([jumps.length > 1, jumps.filter((t) => t > seconds - 0.04)], [true, []]);
 });
+test('at the end of an edit the first video is already waiting for a replay', async () => {
+  const answer = await fetch('./tests/media/a.mp4');
+  if (!answer.ok) return;
+  const url = URL.createObjectURL(await answer.blob());
+  const pool = createVideoElementPool({ urlOf: () => url }, () => {}, () => {});
+  const pause = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
+  const base = withClip();
+  const project = { ...base, clips: ['first', 'last'].map((id) => ({ ...base.clips[0], id, duration: 4 })), media: { v: video('v', 5) } };
+  pool.sync(project, 7.9, false);
+  const without = pool.frameOf(project.clips[0]);
+  for (let i = 0; i < 100 && !pool.frameOf(project.clips[0]); i += 1) { pool.sync(project, 7.9, false, 0); await pause(30); }
+  const ready = Boolean(pool.frameOf(project.clips[0]));
+  pool.sync(project, 0, true);
+  const atReplay = pool.waiting;
+  pool.sync(project, 4, true);
+  pool.destroy();
+  URL.revokeObjectURL(url);
+  same([without, ready, atReplay], [null, true, false]);
+});
 test('far apart parts of one long file are asked for separately', () => {
   const part = (trimStart) => ({ ...withClip().clips[0], id: `c${trimStart}`, trimStart, duration: 1.5 });
   const project = { ...withClip(), clips: [part(145), part(2), part(9), part(3)], media: { v: { ...video('v', 200), hasAudio: true } } };

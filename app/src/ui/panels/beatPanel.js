@@ -1,30 +1,22 @@
 import { APP } from '../../config/appConfig.js';
-import { everyOtherBeat, hasBeatAt, setBeats, tapBeats, toggleBeat, twiceTheBeats } from '../../core/beatEdits.js';
-import { snapCutsToBeats } from '../../core/projectEdits.js';
-import { beatTimes, mainEnd } from '../../core/timelineMath.js';
+import { everyOtherBeat, followSong, hasBeatAt, setBeats, tapBeats, toggleBeat, twiceTheBeats } from '../../core/beatEdits.js';
 import { panelFrame, toggle } from '../controls.js';
 import { el } from '../elementBuilder.js';
+import { createBeatSnapButton } from './beatSnapButton.js';
 import { itemContext } from './panelContext.js';
 
 const FEWEST_TAPS = 2;
 
 export function createBeatPanel(app) {
   const { store, player, notices, session } = app;
-  const { item, localT, change, seekLocal } = itemContext(app);
+  const { item, localT, seekLocal } = itemContext(app);
   let taps = null;
   const beats = () => store.project.media[item().mediaId]?.beats ?? [];
   const edit = (fn) => store.apply((project) => fn(project, item()));
   const button = (label, onClick, className = 'soft-button', extra = {}) => el('button', { type: 'button', className, onClick, ...extra }, label);
 
   const count = el('p', { className: 'hint' });
-  const snap = button('Put cuts on the beat', () => {
-    if (!mainEnd(store.project)) { notices.problem('Add some clips first, then put their cuts on the beat.'); return; }
-    if (!beatTimes(store.project).length) { notices.problem('This song has no beats yet. Tap along to make some.'); return; }
-    const next = snapCutsToBeats(store.project);
-    if (next === store.project) { notices.say('Every cut near a beat is already on it.'); return; }
-    store.apply(() => next);
-    notices.say('Cuts near a beat are now on it. Undo puts them back.');
-  }, 'main-button');
+  const snap = createBeatSnapButton(app);
 
   function begin() {
     if (localT() > item().duration - 0.5) seekLocal(0);
@@ -63,7 +55,7 @@ export function createBeatPanel(app) {
       notices.problem('This song could not be read again. Your beats are unchanged.');
     }
   });
-  const used = toggle({ label: 'Follow these beats', read: () => item()?.followed, write: (followed) => change((it) => ({ ...it, followed })) });
+  const used = toggle({ label: 'Follow these beats', read: () => item()?.followed, write: (followed) => edit((project, song) => followSong(project, song.id, followed)) });
 
   const resting = el('div', { className: 'stack' }, snap, button('Play and tap along', begin),
     el('div', { className: 'button-pair' }, here, again), el('div', { className: 'button-pair' }, fewer, more), used.node);
@@ -76,7 +68,7 @@ export function createBeatPanel(app) {
     tapping.hidden = !taps;
     if (taps) return;
     const total = beats().length;
-    count.textContent = total ? `${total} beats, shown as gold dots on the song.` : 'No beats yet. Tap along to make your own.';
+    count.textContent = total && !item().followed ? `${total} beats, not in use. Turn on "Follow these beats" to use them.` : total ? `${total} beats, shown as gold dots on the song.` : 'No beats yet. Tap along to make your own.';
     here.textContent = hasBeatAt(store.project, item(), player.time) ? 'Remove beat here' : 'Add beat here';
     fewer.disabled = total < 2;
     more.disabled = total < 2;

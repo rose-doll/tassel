@@ -61,7 +61,7 @@ export const TRANSITIONS = [
     vec4 transition(vec2 uv) {
       float d = uv.x * 0.6 + uv.y * 0.4; float edge = mix(-0.08, 1.08, smoothstep(0.0, 1.0, uProgress));
       vec4 c = mix(to(uv), from(uv), smoothstep(edge - 0.004, edge + 0.004, d));
-      float line = smoothstep(0.03, 0.026, abs(d - edge)); return mix(c, vec4(0.49, 0.10, 0.13, 1.0), line);
+      float line = (1.0 - smoothstep(0.026, 0.03, abs(d - edge))); return mix(c, vec4(0.49, 0.10, 0.13, 1.0), line);
     }` },
   { id: 'circle', label: 'Circle', group: 'wipes', glsl: `
     vec4 transition(vec2 uv) {
@@ -73,7 +73,7 @@ export const TRANSITIONS = [
     vec4 transition(vec2 uv) {
       float n = noise(uv * 5.0) * 0.6 + noise(uv * 13.0) * 0.3 + noise(uv * 31.0) * 0.1;
       float e = mix(-0.15, 1.15, uProgress); vec4 c = mix(to(uv), from(uv), smoothstep(e - 0.02, e + 0.02, n));
-      float rim = smoothstep(0.09, 0.0, abs(n - e)); return vec4(c.rgb * (1.0 - 0.7 * rim), 1.0);
+      float rim = (1.0 - smoothstep(0.0, 0.09, abs(n - e))); return vec4(c.rgb * (1.0 - 0.7 * rim), 1.0);
     }` },
 ];
 

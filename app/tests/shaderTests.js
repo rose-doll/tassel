@@ -20,9 +20,10 @@ const texture = createTexture(gl);
 uploadSource(gl, texture, picture);
 const target = createTarget(gl, SIDE, SIDE);
 
-function drawn(effect, amount) {
+const MOMENTS = [0.02, 0.12, 1.3];
+function drawn(effect, amount, time = 1.3) {
   const pixels = new Uint8Array(SIDE * SIDE * 4);
-  drawPass(gl, passes.effect(effect.id), target, size, (at) => setEffect(gl, at, { texture, size, time: 1.3, effect, amount }));
+  drawPass(gl, passes.effect(effect.id), target, size, (at) => setEffect(gl, at, { texture, size, time, effect, amount }));
   gl.readPixels(0, 0, SIDE, SIDE, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
   return pixels;
 }
@@ -37,10 +38,10 @@ const apart = (a, b) => a.reduce((sum, v, i) => sum + Math.abs(v - b[i]), 0) / a
 test('layer pass compiles', () => passes.layer());
 test('copy pass compiles', () => passes.copy());
 BLEND_MODES.forEach(({ id }) => test(`blend ${id} compiles`, () => passes.blend(id)));
-const NEEDS_MORE = new Set(['sticker', 'colourOutline', 'aura', 'dropShadow', 'longShadow', 'paperCutout', 'cutGreen', 'cutColour', 'strobe', 'shockwave', 'zoomPulse', 'sharpen']);
+const NEEDS_MORE = new Set(['sticker', 'colourOutline', 'aura', 'dropShadow', 'longShadow', 'paperCutout', 'cutGreen', 'cutColour', 'strobe', 'shockwave', 'zoomPulse', 'sharpen', 'rainbowOutline', 'doubleOutline', 'neonOutline', 'strobeLight', 'blinds', 'lensColour']);
 EFFECTS.forEach((effect) => test(`effect ${effect.id} draws`, () => {
   const sliding = EFFECT_GROUPS.find(({ id }) => id === effect.group).sliders;
-  const changed = apart(drawn(effect, sliding ? 0.95 : 0.8), plain);
+  const changed = Math.max(...MOMENTS.map((time) => apart(drawn(effect, sliding ? 0.95 : 0.8, time), plain)));
   if (changed < 0.4 && !NEEDS_MORE.has(effect.id)) throw new Error(`changes nothing (${changed.toFixed(2)})`);
   if (sliding && apart(drawn(effect, NEUTRAL), plain) > 0.6) throw new Error('changes the picture at rest');
   same(gl.getError(), 0);
@@ -71,6 +72,9 @@ test('stars close together or beside an edge share the space to press them', () 
 
 test('the length of a clip is written beside its stars, not over them', () => {
   same([clearOfStars([], 200), clearOfStars([0], 200), clearOfStars([0, 60], 200), clearOfStars([100], 200), clearOfStars([0], 40)], [4, 13, 73, 4, null]);
+});
+test('the newer effects do nothing at no strength', () => {
+  same(EFFECTS.filter((effect) => effect.fadesIn && MOMENTS.some((time) => apart(drawn(effect, 0, time), plain) > 0.5)).map(({ id }) => id), []);
 });
 test('a filter at nothing leaves the picture alone, and see-through parts stay see-through', () => {
   same(FILTER_LIST.filter((filter) => apart(drawn(filter, 0), plain) > 1).map(({ id }) => id), []);

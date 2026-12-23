@@ -1,4 +1,4 @@
-export const PROJECT_VERSION = 4;
+export const PROJECT_VERSION = 5;
 
 const everyItem = (project, change) => ({
   ...project,
@@ -21,6 +21,7 @@ const STEPS = {
     } : item)),
     songs: project.songs.map((song) => ({ followed: true, ...song })),
   }),
+  4: (project) => ({ tappedBeat: null, ...project }),
 };
 
 export function upgradeProject(saved) {

@@ -29,6 +29,12 @@ function nearest(project, t) {
     .slice(0, APP.maxVideoPlayers);
 }
 
+function withRestart(project, near, restartT) {
+  const known = new Set(near.map(({ item }) => item.id));
+  const first = nearest(project, restartT).filter(({ item }) => !known.has(item.id)).map((w) => ({ ...w, restart: true }));
+  return [...near, ...first].slice(0, APP.maxVideoPlayers);
+}
+
 function paceFor(behind) {
   if (Math.abs(behind) < PACE.ignore) return 1;
   const change = Math.min(Math.max(behind * PACE.perSecond, -PACE.most), PACE.most);
@@ -41,6 +47,7 @@ export function createVideoElementPool(media, onFrame, onBlocked) {
   document.body.append(shelf);
   const players = new Map();
   const idle = [];
+  let waiting = false;
 
   function createPlayer() {
     const video = document.createElement('video');
@@ -115,32 +122,38 @@ export function createVideoElementPool(media, onFrame, onBlocked) {
     if (video.paused && !video.ended) video.play().catch((error) => { if (error.name === 'NotAllowedError') onBlocked(); });
   }
 
+  function frameOf(item) {
+    const { video, mediaId } = players.get(item.id) ?? {};
+    if (!video || mediaId !== item.mediaId || video.readyState < 2 || video.seeking) return null;
+    return { source: video, width: video.videoWidth, height: video.videoHeight };
+  }
+
   return {
+    get waiting() { return waiting; },
     unlock() {
       while (players.size + idle.length < APP.maxVideoPlayers) idle.push(createPlayer());
       idle.forEach(({ video }) => video.load());
       players.forEach(({ video }) => video.play().catch(() => {}));
     },
-    sync(project, t, playing) {
-      const near = nearest(project, t);
+    sync(project, t, playing, restartT = null) {
+      const near = restartT === null ? nearest(project, t) : withRestart(project, nearest(project, t), restartT);
+      waiting = false;
       const keep = new Set(near.map(({ item }) => item.id));
       [...players.keys()].filter((id) => !keep.has(id)).forEach(release);
-      for (const { item, start, showFrom, showTo } of near) {
+      for (const { item, start, showFrom, showTo, restart } of near) {
         const player = acquire(item);
         if (!player) continue;
         const { duration } = project.media[item.mediaId];
         const showing = t >= showFrom && t < showTo;
-        const localT = (showing ? t : Math.max(t, showFrom)) - start;
+        const localT = Math.max(restart ? restartT : t, showFrom) - start;
         const target = sourceTimeAt(item, localT, duration);
         const moving = localT >= 0 && localT < item.duration && target < duration - END_GAP_SECONDS;
+        if (playing && showing && moving && !frameOf(item)) waiting = true;
         if (playing && showing && moving) run(player, target, playbackRateAt(item, localT), duration - END_GAP_SECONDS); else hold(player, target);
       }
+      return near.map(({ item }) => item.mediaId);
     },
-    frameOf(item) {
-      const { video, mediaId } = players.get(item.id) ?? {};
-      if (!video || mediaId !== item.mediaId || video.readyState < 2 || video.seeking) return null;
-      return { source: video, width: video.videoWidth, height: video.videoHeight };
-    },
+    frameOf,
     rest: releaseAll,
     destroy() {
       releaseAll();

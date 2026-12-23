@@ -1,13 +1,16 @@
 import { blendRule } from '../config/blendModes.js';
 import { findEffect } from '../config/effects.js';
+import { findOverlay } from '../config/overlays.js';
 import { findTransition } from '../config/transitions.js';
 import { createProgram } from './glToolkit.js';
+import { OVERLAY_TOOLS } from './overlayTools.js';
 import { collectedTransition } from './transitionCollection.js';
 
 const HEAD = `#version 300 es
 precision highp float;
 in vec2 vUv; out vec4 outColor;
 uniform vec2 uRes; uniform float uTime, uAmount, uHit, uProgress; uniform vec3 uColour;
+float squared(float x) { return x * x; }
 float rand(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 float noise(vec2 p) {
   vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -45,11 +48,16 @@ void main() {
   outColor = vec4(top.rgb * (1.0 - below.a) + below.rgb * (1.0 - top.a) + mixed * top.a * below.a, top.a + below.a - top.a * below.a);
 }`;
 
-const effectSource = (glsl) => `${HEAD}
+const FULL_FROM = '0.04';
+const effectSource = ({ glsl, fadesIn }) => `${HEAD}
 uniform sampler2D uTex;
 vec4 tex(vec2 uv) { return texture(uTex, uv); }
 ${glsl}
-void main() { outColor = effect(vUv); }`;
+void main() { outColor = ${fadesIn ? `mix(tex(vUv), effect(vUv), clamp(uAmount / ${FULL_FROM}, 0.0, 1.0))` : 'effect(vUv)'}; }`;
+
+const overlaySource = (glsl) => `${HEAD}${OVERLAY_TOOLS}
+${glsl}
+void main() { outColor = overlay(vUv); }`;
 
 const transitionSource = (glsl) => `${HEAD}
 uniform sampler2D uTex, uNext;
@@ -94,7 +102,11 @@ export function createPassLibrary(gl, { most = Infinity } = {}) {
     },
     effect(id) {
       const effect = findEffect(id);
-      return effect ? remember(`effect:${id}`, effectSource(effect.glsl)) : null;
+      return effect ? remember(`effect:${id}`, effectSource(effect)) : null;
+    },
+    overlay(id) {
+      const overlay = findOverlay(id);
+      return overlay ? remember(`overlay:${id}`, overlaySource(overlay.glsl)) : null;
     },
     transition(id) {
       const own = findTransition(id);

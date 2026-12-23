@@ -17,6 +17,7 @@ export function createEditorSession({ zoom = null } = {}) {
     get state() { return state; },
     subscribe: signal.subscribe,
     select(selectedId) { change(selectedId === state.selectedId ? { cutAfterId: null } : { ...CLOSED, selectedId }); },
+    selectInPanel(selectedId, panel) { change({ ...CLOSED, selectedId, panel }); },
     openCut(clipId) { change({ selectedId: null, cutAfterId: clipId, panel: 'transitions' }); },
     openPanel(panel, { typing = false } = {}) { change({ panel, typing }); },
     closePanel() { change({ panel: null, cutAfterId: null, typing: false }); },

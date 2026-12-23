@@ -1,3 +1,4 @@
+import { timesOfTappedBeat } from '../core/tappedBeat.js';
 import { findItem, layoutClips, projectDuration, startOf } from '../core/timelineMath.js';
 import { stillAt } from '../render/itemStills.js';
 import { iconButton } from './controls.js';
@@ -6,7 +7,7 @@ import { icon } from './icons.js';
 import { openKeyframeMenu } from './keyframeMenu.js';
 import { tassel } from './ornaments.js';
 import { createTasselSwing } from './tasselSwing.js';
-import { BAR_HEIGHT, paintBar } from './timelineItems.js';
+import { BAR_HEIGHT, BEATS_FROM_ZOOM, paintBar } from './timelineItems.js';
 import { attachTimelineGestures } from './timelineGestures.js';
 
 const ROW_GAP = 5;
@@ -100,13 +101,15 @@ export function createTimelineView(app, { onAdd }) {
 
   function drawRuler(duration) {
     const { zoom } = session.state;
+    const beats = zoom < BEATS_FROM_ZOOM ? [] : timesOfTappedBeat(store.project.tappedBeat, duration).filter((t) => t <= duration);
     const step = RULER_STEPS.find((s) => s * zoom >= LABEL_GAP) ?? 60;
-    const stamp = `${zoom}|${Math.ceil(duration / step)}`;
+    const stamp = `${zoom}|${Math.ceil(duration / step)}|${beats.length}|${beats[0]}|${beats.at(-1)}`;
     if (ruler.dataset.stamp === stamp) return;
     ruler.dataset.stamp = stamp;
     const count = Math.ceil(duration / step) + 1;
     ruler.replaceChildren(...Array.from({ length: count }, (_, i) =>
-      el('span', { style: { left: `${i * step * zoom}px` } }, `${Math.round(i * step * 10) / 10}s`)));
+      el('span', { style: { left: `${i * step * zoom}px` } }, `${Math.round(i * step * 10) / 10}s`)),
+      ...beats.map((t) => el('b', { className: 'beat', style: { left: `${t * zoom}px` } })));
   }
 
   function drop(nodes, keep) {
@@ -163,6 +166,7 @@ export function createTimelineView(app, { onAdd }) {
     const view = `${chosenId}|${scroller.clientHeight}`;
     if (view === revealed) return;
     revealed = view;
+    if (!chosenId) scroller.scrollTop = 0;
     const bar = barNodes.get(chosenId);
     if (!bar) return;
     const top = Number(bar.dataset.top) + RULER_HEIGHT;

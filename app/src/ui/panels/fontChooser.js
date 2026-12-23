@@ -10,6 +10,7 @@ import { el } from '../elementBuilder.js';
 import { ACCEPT, pickFiles } from '../filePicker.js';
 import { icon } from '../icons.js';
 import { openOptionBrowser } from '../optionBrowser.js';
+import { NO_SPACE, isOutOfSpace } from '../spaceMessages.js';
 
 const QUICK_COUNT = 12;
 const SAMPLE_PIXELS = 25;
@@ -53,7 +54,7 @@ export function createFontChooser(app, { id, item }) {
       notices.say(`"${record.name}" added. Check that its licence allows how you want to use it.`);
     } catch (error) {
       console.warn(error);
-      notices.problem(error.name === 'QuotaExceededError' ? 'This device is out of space.' : 'That file is not a font this device can read. Its name should end in .ttf, .otf or .woff2.');
+      notices.problem(isOutOfSpace(error) ? NO_SPACE : 'That file is not a font this device can read. Its name should end in .ttf, .otf or .woff2.');
     }
   }
 

@@ -15,6 +15,7 @@ import { createVideoElementPool } from './videoElementPool.js';
 const START_DELAY = 0.06;
 const WARM_DELAY_MS = 400;
 const PREPARE_GAP_MS = 120;
+const WAITING_GAP_MS = 50;
 const FRAME = APP.previewFrameSeconds;
 
 const DARK = 24;
@@ -33,12 +34,15 @@ export function createPlayer({ canvas, store, media, onProblem }) {
   let drawHandle = 0;
   let warmHandle = 0;
   let prepareHandle = 0;
+  let waitHandle = 0;
   let destroyed = false;
   let resting = false;
   let peekT = null;
   let carried = null;
 
   const currentTime = () => (run ? Math.min(run.fromT + Math.max(0, run.context.currentTime - run.when), run.untilT) : time);
+
+  const atEnd = (t, project) => t >= projectDuration(project) - FRAME * 1.5;
 
   const shownTime = () => Math.max(0, Math.min(peekT ?? time, projectDuration(store.project) - FRAME));
 
@@ -62,7 +66,7 @@ export function createPlayer({ canvas, store, media, onProblem }) {
     const { width, height } = sizeFromLongSide(project.aspect, APP.previewLongSide);
     try {
       renderer.resize(width, height);
-      pool.sync(project, shownTime(), Boolean(run));
+      pool.sync(project, shownTime(), Boolean(run), !run && atEnd(shownTime(), project) ? 0 : null).forEach(stills.prepare);
       renderer.render(shownProject(), shownTime(), getSource, { playing: Boolean(run) });
     } catch (error) {
       console.error(error);
@@ -70,7 +74,8 @@ export function createPlayer({ canvas, store, media, onProblem }) {
       onProblem('drawing');
     }
     signal.notify();
-    if (run) requestDraw();
+    clearTimeout(waitHandle);
+    if (run && pool.waiting) waitHandle = setTimeout(requestDraw, WAITING_GAP_MS); else if (run) requestDraw();
   }
 
   function drawForPicture() {
@@ -101,7 +106,7 @@ export function createPlayer({ canvas, store, media, onProblem }) {
       const context = await unlockAudio();
       const sounds = await media.loadSounds(soundWindows(project));
       if (destroyed || starting !== turn) return;
-      const fromT = time >= endT - FRAME * 1.5 ? 0 : time;
+      const fromT = atEnd(time, project) ? 0 : time;
       const untilT = Math.min(endT, Math.max(until, fromT + FRAME));
       const when = context.currentTime + START_DELAY;
       const silence = scheduleSounds({ context, project, sounds, fromT, untilT, when });
@@ -184,6 +189,7 @@ export function createPlayer({ canvas, store, media, onProblem }) {
       destroyed = true;
       clearTimeout(warmHandle);
       clearTimeout(prepareHandle);
+      clearTimeout(waitHandle);
       cancelAnimationFrame(drawHandle);
       unsubscribe.forEach((off) => off());
       pool.destroy();

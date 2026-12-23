@@ -1,7 +1,9 @@
+import { findOverlay } from '../config/overlays.js';
 import { releaseFollowers } from '../core/linkEdits.js';
 import { liftClip, lowerLayer } from '../core/laneMoves.js';
+import { useTappedBeat } from '../core/beatEdits.js';
 import * as edits from '../core/projectEdits.js';
-import { createClip, createLayer, createSong, createText } from '../core/projectModel.js';
+import { createClip, createLayer, createOverlay, createSong, createText } from '../core/projectModel.js';
 import { findItem, mainEnd, startOf } from '../core/timelineMath.js';
 import { aspectRatio } from '../core/videoShape.js';
 import { createClipActions } from './clipActions.js';
@@ -55,14 +57,23 @@ export function createEditorActions(app) {
         player.seek(layer.start);
       });
     },
+    addOverlay(id) {
+      const layer = edits.placeWithin(createOverlay(findOverlay(id), player.time), mainEnd(store.project));
+      store.apply((p) => edits.addFloating(p, 'layers', layer));
+      session.selectInPanel(layer.id, 'overlay');
+      player.seek(layer.start);
+    },
     async addSong() {
       const files = await pickFiles(ACCEPT.sounds, false);
       const start = store.project.songs.length ? player.time : 0;
       await bringIn(files, (details) => {
         const song = createSong(details, start);
-        store.apply((p) => edits.addFloating(edits.addMedia(p, details), 'songs', song));
+        const hasBeats = details.beats.length > 0;
+        const replaces = hasBeats && store.project.tappedBeat;
+        store.apply((p) => edits.addFloating(edits.addMedia(replaces ? useTappedBeat(p, null) : p, details), 'songs', song));
         session.select(song.id);
-        notices.say(details.beats.length ? 'Song added. The gold dots are its beats.' : 'Song added.');
+        const ends = mainEnd(store.project);
+        notices.say(ends && song.start >= ends - 0.1 ? 'Song added at the red line, after your last clip. Drag it back to hear it with your video.' : replaces ? 'Song added. Its beats replace the ones you tapped.' : hasBeats ? 'Song added. The gold dots are its beats.' : 'Song added.');
       }, { asSound: true });
     },
     addText() {

@@ -30,6 +30,7 @@ attachKeyboardRoom(document.documentElement);
 attachScreenAwake();
 let screen = null;
 let letGo = () => {};
+let heldId = null;
 let opening = false;
 
 const update = createAppUpdate({
@@ -64,9 +65,32 @@ async function show(create) {
   }
 }
 
+async function withoutLeftovers(saved) {
+  const { project, unusedIds } = withoutUnusedMedia(saved);
+  if (!unusedIds.length) return saved;
+  try {
+    await projectDatabase.saveProject(project);
+    await projectDatabase.deleteUnlistedMedia(unusedIds);
+  } catch (error) {
+    console.warn('Tidying up did not finish', error);
+  }
+  return project;
+}
+
+async function freeSpaceOfHeld() {
+  const saved = heldId && await projectDatabase.loadProject(heldId).catch(() => null);
+  if (!saved) return;
+  const { project, tooNew } = upgradeProject(saved);
+  if (!tooNew) await withoutLeftovers(project);
+}
+
 async function goHome() {
-  const opened = await show(() => createHomeScreen({ notices, preferences, update, install, onOpen: openProject, onReopen: reopen }));
+  const opened = await show(async () => {
+    await freeSpaceOfHeld();
+    return createHomeScreen({ notices, preferences, update, install, onOpen: openProject, onReopen: reopen });
+  });
   if (!opened) return;
+  heldId = null;
   const freed = letGo();
   letGo = () => {};
   await freed;
@@ -88,8 +112,9 @@ async function openHeld(id, prepare) {
     if (!project) { release(); return; }
     letGo();
     letGo = release;
+    heldId = id;
     const opened = await show(() => createEditorScreen({ project, notices, preferences, sounds, onLeave: goHome }));
-    if (!opened) { letGo(); letGo = () => {}; }
+    if (!opened) { letGo(); letGo = () => {}; heldId = null; }
   } finally {
     opening = false;
     backButton?.settle();
@@ -101,15 +126,7 @@ async function freshCopy(id) {
   if (!saved) { notices.problem('That edit was deleted in another window.'); goHome(); return null; }
   const { project: upgraded, tooNew } = upgradeProject(saved);
   if (tooNew) { notices.problem('This edit was made with a newer Tassel. Go online, then tap Update on the main menu when it appears.'); return null; }
-  const { project, unusedIds } = withoutUnusedMedia(upgraded);
-  if (!unusedIds.length) return upgraded;
-  try {
-    await projectDatabase.saveProject(project);
-    await projectDatabase.deleteUnlistedMedia(unusedIds);
-  } catch (error) {
-    console.warn('Tidying up did not finish', error);
-  }
-  return project;
+  return withoutLeftovers(upgraded);
 }
 
 const openProject = (project) => openHeld(project.id, async () => project);
